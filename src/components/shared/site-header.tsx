@@ -21,6 +21,8 @@ import { initials } from "@/lib/format";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { GlobalSearch } from "@/components/shared/global-search";
 import { StaffProfileDialog } from "@/components/shared/staff-profile-dialog";
+import { useLangStore } from "@/store/lang-store";
+import { tr, LANGS, type TKey, type Lang } from "@/lib/i18n";
 import { GRADIENT_BTN } from "@/components/dashboards/dashboard-shared";
 import { cn } from "@/lib/utils";
 import type { AppView } from "@/app/page";
@@ -47,10 +49,20 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  const { theme, setTheme } = useTheme();
  const mounted = useMounted();
  const [scrolled, setScrolled] = useState(false);
+ /* D62-64: Bengali/English preference, persisted per user. */
+ const lang = useLangStore((s) => s.lang);
+ const setLang = useLangStore((s) => s.setLang);
+ const hydrateLang = useLangStore((s) => s.hydrateFor);
+ const t = (k: TKey) => tr(lang, k);
  /* Self-service profile (staff roles) — opened from the Account menu.
     Students deliberately don't get it: their academic records are
     office-controlled and their profile tab already exists. */
  const [profileOpen, setProfileOpen] = useState(false);
+
+ /* Language follows the signed-in account (device-local storage). */
+ useEffect(() => {
+ hydrateLang(user?.id ?? null);
+ }, [user?.id, hydrateLang]);
 
  /* The sidebar rail (lg+) carries the brand ONLY on the dashboard.
     Everywhere else the header is the sole navigation — so its brand

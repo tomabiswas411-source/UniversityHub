@@ -30,6 +30,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { bdWeekday } from "@/lib/date-bd";
+import { tr } from "@/lib/i18n";
 import { CountUp } from "@/components/shared/motion-primitives";
 import type { ScheduleChangeDTO, ScheduleDTO, TimeSlotDTO } from "@/types";
 import { DAY_LABELS, DAYS_OF_WEEK } from "@/types";
@@ -104,6 +105,42 @@ export const DASHBOARD_SECTIONS = {
 
 export function dashboardSectionsFor(role: string): readonly DashboardSection[] {
   return DASHBOARD_SECTIONS[role as keyof typeof DASHBOARD_SECTIONS] ?? [];
+}
+
+/* D62-64: Bengali/English tab labels — keyed by tab value, falling back
+   to the English label for any section the dictionary doesn't cover. */
+const SECTION_I18N: Record<string, string> = {
+  overview: "tabOverview",
+  analytics: "tabAnalytics",
+  schedule: "tabSchedule",
+  changes: "tabChanges",
+  reports: "tabReports",
+  universities: "tabUniversities",
+  users: "tabUsers",
+  plans: "tabPlans",
+  activity: "tabActivity",
+  system: "tabSystem",
+  attendance: "tabAttendance",
+  teachers: "tabTeachers",
+  students: "tabStudents",
+  courses: "tabCourses",
+  programs: "tabPrograms",
+  rooms: "tabRooms",
+  notices: "tabNotices",
+  assignments: "tabAssignments",
+  results: "tabResults",
+  documents: "tabDocuments",
+  insights: "tabInsights",
+  routine: "tabRoutine",
+  performance: "tabPerformance",
+  alerts: "tabAlerts",
+  profile: "tabProfile",
+};
+
+export function sectionLabel(value: string, englishLabel: string, lang: string): string {
+  const key = SECTION_I18N[value];
+  if (!key) return englishLabel;
+  return tr(lang === "bn" ? "bn" : "en", key as Parameters<typeof tr>[1]);
 }
 
 /** Shared tab-strip styling: single scrollable pill row on phones,
