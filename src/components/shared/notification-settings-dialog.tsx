@@ -3,16 +3,15 @@
 /* The controlled-open sync below is deliberate: the dialog hydrates its
  * form state from the persisted prefs each time it opens, matching the
  * editor-dialog pattern used across this codebase. */
-/* eslint-disable react-hooks/set-state-in-effect */
 
 /**
- * Notification settings dialog (Phase 4, D49-51) — per-category sound
- * rules, OS-notification switch, digest opt-in. Persisted per user in
- * localStorage via lib/notification-prefs.
+ * Notification settings dialog (Phase 4, D49-51) — web push (works while
+ * the app is closed), per-category sound rules, OS-notification switch,
+ * digest opt-in. Persisted per user in localStorage via lib/notification-prefs.
  */
 
 import { useEffect, useState } from "react";
-import { BellRing, Volume2, VolumeX, MonitorPlay, Inbox } from "lucide-react";
+import { BellRing, Volume2, VolumeX, MonitorPlay, Inbox, Smartphone } from "lucide-react";
 import {
  Dialog,
  DialogContent,
@@ -33,6 +32,12 @@ import {
  type NotificationPrefs,
 } from "@/lib/notification-prefs";
 import { requestNotificationPermission } from "@/hooks/use-notification-sound";
+import {
+ pushSupported,
+ isPushSubscribed,
+ subscribePush,
+ unsubscribePush,
+} from "@/lib/push-client";
 
 export function NotificationSettingsDialog({
  open,
@@ -46,10 +51,21 @@ export function NotificationSettingsDialog({
  onPrefsChange?: (p: NotificationPrefs) => void;
 }) {
  const [prefs, setPrefs] = useState<NotificationPrefs>(() => loadPrefs(userId));
+ const [pushOn, setPushOn] = useState<boolean | null>(null); // null = checking
+ const [pushBusy, setPushBusy] = useState(false);
+ const [pushError, setPushError] = useState<string | null>(null);
 
  // Re-read when opened (another tab may have written newer rules).
  useEffect(() => {
- if (open) setPrefs(loadPrefs(userId));
+ if (open) {
+ setPrefs(loadPrefs(userId));
+ setPushError(null);
+ if (pushSupported()) {
+ isPushSubscribed().then(setPushOn).catch(() => setPushOn(false));
+ } else {
+ setPushOn(null);
+ }
+ }
  }, [open, userId]);
 
  const persist = (next: NotificationPrefs) => {
@@ -73,6 +89,50 @@ export function NotificationSettingsDialog({
  </DialogHeader>
 
  <div className="space-y-4">
+ {/* web push — works even when the tab/app is closed (D49-51) */}
+ {pushSupported() && (
+ <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
+ <div className="flex min-w-0 items-start gap-2.5">
+ <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-green" />
+ <div className="min-w-0">
+ <Label htmlFor="pref-push" className="text-sm font-medium">Push notifications</Label>
+ <p className="text-xs text-muted-foreground">Delivered by the app even when it is closed. One subscription per browser.</p>
+ </div>
+ </div>
+ <Switch
+ id="pref-push"
+ checked={pushOn === true}
+ disabled={pushBusy || pushOn === null}
+ onCheckedChange={async (v) => {
+ setPushBusy(true);
+ setPushError(null);
+ try {
+ if (v) {
+ const res = await subscribePush();
+ if (res.ok) {
+ setPushOn(true);
+ } else {
+ setPushOn(false);
+ setPushError(res.reason);
+ }
+ } else {
+ await unsubscribePush();
+ setPushOn(false);
+ }
+ } finally {
+ setPushBusy(false);
+ }
+ }}
+ aria-label="Toggle push notifications"
+ />
+ </div>
+ )}
+ {pushError && (
+ <p className="-mt-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">
+ {pushError}
+ </p>
+ )}
+
  {/* digest */}
  <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
  <div className="flex min-w-0 items-start gap-2.5">

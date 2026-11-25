@@ -11,6 +11,7 @@ import {
 import { percentToGrade, resultPct } from "@/lib/grades";
 import { bdTodayISO, bdWeekday, bdDaysAgoISO, weekdayOfDate, bdDateTimeText } from "@/lib/date-bd";
 import { windowsOverlap } from "@/lib/time-utils";
+import { notifyUsers, pushToUsers } from "@/lib/push";
 
 /**
  * Teacher actions API.
@@ -1400,15 +1401,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  // Notify absent students (skip when re-saving an already-marked day is fine —
  // upsert keeps one notification per save, which acts as a gentle reminder)
  if (absentees.length > 0) {
- await db.notification.createMany({
- data: absentees.map((studentId) => ({
+ // D49-51: notifyUsers = DB rows + web-push fan-out in one helper.
+ await notifyUsers(absentees.map((studentId) => ({
  userId: studentId,
  title: `Absent marked: ${schedule.courseCode}`,
  body: `You were marked absent for ${schedule.courseCode} on ${classDate}. Contact your teacher if this is a mistake.`,
  type: "general",
  link: "/?view=dashboard",
- })),
- });
+ })));
  }
 
  return {
@@ -1458,6 +1458,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  // IDEMPOTENT + RACE-SAFE: roster read, absent sweep and session close
  // run inside ONE transaction; an already-closed session just reports
  // the stored state (double-tapping "Finalize" must not re-notify).
+ // Hoisted push list — set inside the tx, pushed AFTER the commit.
+ let absentIds: string[] = [];
  const summary = await db.$transaction(async (tx) => {
  // Full roster of this class batch
  const roster = await tx.user.findMany({
@@ -1504,6 +1506,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  link: "/?view=dashboard",
  })),
  });
+ absentIds = missing.map((st) => st.id);
  }
 
  // Guarded close — a concurrent finalize may have closed it already.
@@ -1523,6 +1526,20 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  total: roster.length,
  };
  });
+
+ // D49-51: web-push for the QR auto-close sweep fires after the
+ // transaction commits (never push inside tx) — fire-and-forget.
+ if (absentIds.length > 0) {
+ void pushToUsers(
+ absentIds,
+ {
+ title: `Absent marked: ${qr.schedule.courseCode}`,
+ body: `You did not scan the QR check-in for ${qr.schedule.courseCode} on ${qr.date}, so you were marked absent. Contact your teacher if this is a mistake.`,
+ link: "/?view=dashboard",
+ },
+ { fireAndForget: true }
+ );
+ }
 
  return summary;
  }
@@ -1610,7 +1627,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  fanout.push({ userId: t.id, title: nTitle, body: nBody, type: "notice", link: "/?view=dashboard" });
  }
  }
- if (fanout.length) await db.notification.createMany({ data: fanout });
+ if (fanout.length) await notifyUsers(fanout);
 
  return { notice, notified: fanout.length };
  }
@@ -1839,7 +1856,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  link: "/?view=dashboard",
  },
  ];
- await db.notification.createMany({ data: fanout });
+ await notifyUsers(fanout);
 
  return { change, notice, notified: fanout.length };
  }
@@ -1904,14 +1921,12 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  select: { id: true },
  });
  if (students.length) {
- await db.notification.createMany({
- data: students.map((s) => ({
+ await notifyUsers(students.map((s) => ({
  userId: s.id,
  title: `New Assignment: ${course.code}`,
  body: `${title.trim()}${dueDate ? ` — due ${bdDateTimeText(new Date(dueDate))}` : ""}`,
  type: "assignment",
- })),
- });
+ })));
  }
  return { assignment, notified: students.length };
  }
@@ -2055,7 +2070,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
  // ONE fan-out write instead of a per-student notification.create.
  if (notifications.length) {
- await db.notification.createMany({ data: notifications });
+ await notifyUsers(notifications);
  }
  return { saved };
  }
@@ -2108,16 +2123,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  where: { id: { in: moved.map((s) => s.id) } },
  data: { semester: target },
  });
- // Gentle fan-out notification (one createMany — COST GUARD)
- await db.notification.createMany({
- data: moved.map((s) => ({
+ // Gentle fan-out notification (one helper — DB rows + push, COST GUARD)
+ await notifyUsers(moved.map((s) => ({
  userId: s.id,
  title: "Semester updated",
  body: `You have been moved to semester ${target}${target > (s.semester ?? 0) ? " — promoted" : ""}. Check your new routine and courses.`,
  type: "general",
  link: "/?view=dashboard",
- })),
- });
+ })));
  return { moved: moved.length, toSemester: target, alreadyThere: students.length - moved.length };
  }
 
@@ -2353,14 +2366,12 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
  select: { id: true },
  });
  if (students.length) {
- await db.notification.createMany({
- data: students.map((s) => ({
+ await notifyUsers(students.map((s) => ({
  userId: s.id,
  title: `Assignment Updated: ${course.code}`,
  body: `${updated.title}${updated.dueDate ? ` — due ${bdDateTimeText(updated.dueDate)}` : ""}`,
  type: "assignment",
- })),
- });
+ })));
  }
  }
  }

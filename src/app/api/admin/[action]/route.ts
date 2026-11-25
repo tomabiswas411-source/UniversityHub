@@ -6,6 +6,7 @@ import { logAdminAction, auditActor } from "@/lib/audit";
 import { hashPassword } from "@/lib/auth";
 import { bdEndOfDayUTC } from "@/lib/date-bd";
 import { runCleanup } from "@/lib/cleanup";
+import { notifyUsers } from "@/lib/push";
 
 /** Trimmed, hard-capped string — long-field caps keep free-text abuse
     from bloating university rows (2000 chars max, 200 for short ones). */
@@ -890,9 +891,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  take: CHUNK,
  });
  if (batch.length === 0) break;
- await db.notification.createMany({
- data: batch.map((r) => ({ userId: r.id, ...base })),
- });
+ // D49-51: notifyUsers writes the DB rows (awaited) and fires the
+ // web-push batch (fire-and-forget) — broadcast durability never
+ // depends on push latency.
+ await notifyUsers(
+ batch.map((r) => ({ userId: r.id, ...base })),
+ { fireAndForget: true }
+ );
  sent += batch.length;
  cursor = batch[batch.length - 1].id;
  if (batch.length < CHUNK) break;

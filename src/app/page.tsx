@@ -17,10 +17,11 @@ import { PricingView } from "@/components/views/pricing-view";
 import { DashboardView } from "@/components/views/dashboard-view";
 import { AttendView } from "@/components/views/attend-view";
 import { ScanView } from "@/components/views/scan-view";
+import { HelpCenterView } from "@/components/shared/help-center";
 import { Button } from "@/components/ui/button";
 import { Loader2, GraduationCap, RefreshCcw } from "lucide-react";
 
-export type AppView = "home" | "department" | "login" | "pricing" | "dashboard" | "attend" | "scan";
+export type AppView = "home" | "department" | "login" | "pricing" | "dashboard" | "attend" | "scan" | "help";
 
 /* Every ?view= value the app understands — anything else in the URL
    falls back to "home" instead of rendering a blank page. */
@@ -32,6 +33,7 @@ const KNOWN_VIEWS: readonly AppView[] = [
  "dashboard",
  "attend",
  "scan",
+ "help",
 ];
 
 function parseView(raw: string | null): AppView {
@@ -209,6 +211,7 @@ function AppShell() {
  )}
  {view === "attend" && <AttendView token={searchParams.get("k")} />}
  {view === "scan" && <ScanView navigate={navigate} />}
+ {view === "help" && <HelpCenterView navigate={navigate} />}
  </motion.div>
  </AnimatePresence>
  </Suspense>

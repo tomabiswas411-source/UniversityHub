@@ -54,6 +54,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiGet, apiPatch, apiPost } from "@/lib/api-client";
 import { toast } from "@/hooks/use-toast";
 import { useAuthStore } from "@/store/auth-store";
+import { useT } from "@/store/lang-store";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
  CategoryBadge,
@@ -610,6 +611,8 @@ export function StudentPanel({
  const [error, setError] = useState<string | null>(null);
  const [expandedNotices, setExpandedNotices] = useState<Record<string, boolean>>({});
  const authUser = useAuthStore((s) => s.user);
+ /* D65-66: inline help hint (InfoHint tip) reads the active language. */
+ const t = useT();
  const router = useRouter();
 
  /* Section state — URL-driven when valid (sidebar rail), local pill
@@ -1420,6 +1423,7 @@ export function StudentPanel({
  icon={Bell}
  title="No assignments yet"
  hint="Assignments from your courses will appear here."
+ helpLink
  />
  ) : (
  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1589,12 +1593,13 @@ export function StudentPanel({
  analytics={data.analytics}
  />
  )}
- <SectionCard title="Exam Results" icon={Award}>
+ <SectionCard title="Exam Results" icon={Award} hint={t("hintResults")}>
  {resultGroups.length === 0 ? (
  <EmptyState
  icon={Award}
  title="No results published yet"
  hint="Your exam results will appear here once published."
+ helpLink
  />
  ) : (
  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

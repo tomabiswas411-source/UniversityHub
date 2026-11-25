@@ -9,6 +9,7 @@ import { gradeDistribution, passRate, resultPct } from "@/lib/grades";
 import { bdWeekday, bdEndOfDayUTC } from "@/lib/date-bd";
 import { computeCoursePerformance, computeGPA, percentToGrade } from "@/lib/grades";
 import { windowsOverlap } from "@/lib/time-utils";
+import { notifyUsers } from "@/lib/push";
 
 /**
  * Department-scoped management API for dept_admin & super_admin.
@@ -1404,7 +1405,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  fanout.push({ userId: t.id, title: noticeTitle, body: noticeBody, type: "notice", link: "/?view=dashboard" });
  }
  }
- if (fanout.length) await db.notification.createMany({ data: fanout });
+ if (fanout.length) await notifyUsers(fanout);
 
  await logAdminAction({
  ...actor,

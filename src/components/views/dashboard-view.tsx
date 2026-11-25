@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { LogIn, ShieldCheck } from "lucide-react";
 import { useAuthStore } from "@/store/auth-store";
 import { GRADIENT_BTN, PanelLoader } from "@/components/dashboards/dashboard-shared";
+import { OnboardingTour } from "@/components/shared/onboarding-tour";
 import { Button } from "@/components/ui/button";
 
 /* Day 45 — each role panel is code-split so a student never downloads
@@ -71,6 +72,14 @@ export function DashboardView({
 
  return (
  <div className="space-y-5 sm:space-y-6">
+ {/* D65-66: first-login guided tour — shown once per user (persisted
+     device-locally as uh_tour_done_{userId}) and role-scoped; steps
+     deep-link into the panel tabs via the same ?tab= param sync. */}
+ <OnboardingTour
+ userId={user.id}
+ role={user.role}
+ onGoToTab={(tab) => onTabChange?.(tab)}
+ />
  {/* Role panels — each receives the URL-driven section so the
      sidebar rail and the mobile pill row stay in sync */}
  {user.role === "super_admin" && (

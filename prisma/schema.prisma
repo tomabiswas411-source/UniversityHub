@@ -142,6 +142,7 @@ model User {
   attendanceSessions AttendanceSession[] @relation("SessionTeacher")
   notifications   Notification[]
   submissions     AssignmentSubmission[] @relation("SubmissionStudent")
+  pushSubscriptions PushSubscription[]
 
   @@unique([universityId, email])
   @@unique([universityId, studentIdNumber])
@@ -585,4 +586,31 @@ model AcademicCalendar {
 
   @@index([universityId, date])
   @@index([endDate]) // retention sweep
+}
+
+// ============ PHASE 4 D49-51: WEB PUSH + PLATFORM SETTINGS ============
+
+// A browser push subscription (one per browser per user). The endpoint is
+// unique — re-subscribing the same browser upserts instead of duplicating.
+model PushSubscription {
+  id         String   @id @default(cuid())
+  userId     String
+  endpoint   String   @unique
+  keysP256dh String
+  keysAuth   String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Platform-level key/value store — survives sandbox .env wipes. Currently
+// holds the self-healing VAPID keypair for web push (Phase 4, D49-51).
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

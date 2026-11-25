@@ -6,6 +6,7 @@ import { requireSession, ApiError } from "@/lib/session";
 import { assertDepartmentAccess } from "@/lib/auth";
 import { isSaneCoords } from "@/lib/geo";
 import { bdTodayISO, bdWeekday } from "@/lib/date-bd";
+import { pushToUsers } from "@/lib/push";
 
 /**
  * QR attendance session management (teacher / dept_admin).
@@ -107,6 +108,10 @@ export async function POST(req: NextRequest) {
     // two live windows for the same class-date.
     const expiresAt = new Date(Date.now() + duration * 1000);
     let created;
+    // Hoisted push list — set inside the tx, pushed AFTER the commit (D49-51).
+    let sweptAbsentIds: string[] = [];
+    let sweptCourseCode = "";
+    let sweptDate = "";
     try {
       created = await db.$transaction(async (tx) => {
       const superseded = await tx.attendanceSession.findMany({
@@ -162,6 +167,9 @@ export async function POST(req: NextRequest) {
               link: "/?view=dashboard",
             })),
           });
+          sweptAbsentIds = missing.map((st) => st.id);
+          sweptCourseCode = schedule.courseCode;
+          sweptDate = classDate;
         }
       }
       await tx.attendanceSession.updateMany({
@@ -197,6 +205,20 @@ export async function POST(req: NextRequest) {
         }
       }
       throw err;
+    }
+
+    // D49-51: web-push for the superseded-window absent sweep fires after
+    // the transaction commits (never push inside tx) — fire-and-forget.
+    if (sweptAbsentIds.length > 0) {
+      void pushToUsers(
+        sweptAbsentIds,
+        {
+          title: `Absent marked: ${sweptCourseCode}`,
+          body: `You did not scan the QR check-in for ${sweptCourseCode} on ${sweptDate}, so you were marked absent. Contact your teacher if this is a mistake.`,
+          link: "/?view=dashboard",
+        },
+        { fireAndForget: true }
+      );
     }
 
     return {

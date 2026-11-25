@@ -111,6 +111,7 @@ import { downloadCsv, downloadCsvText } from "@/lib/csv";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
+import { useT } from "@/store/lang-store";
 import type {
  CourseDTO,
  DayOfWeek,
@@ -632,6 +633,8 @@ export function DeptAdminPanel({
 }) {
  const user = useAuthStore((s) => s.user);
  const departmentId = user?.departmentId ?? null;
+ /* D65-66: inline help hints (InfoHint tips) read the active language. */
+ const t = useT();
 
  /* Section state — URL-driven when valid (sidebar rail), local pill
     clicks sync back to the URL via onTabChange. */
@@ -1388,6 +1391,7 @@ export function DeptAdminPanel({
  <SectionCard
  title="Live QR Attendance Windows"
  icon={ScanLine}
+ hint={t("hintQrWindows")}
  action={
  <div className="flex items-center gap-2">
  {deptSessionsLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
@@ -1581,6 +1585,7 @@ export function DeptAdminPanel({
  <SectionCard
  title={`Auto At-Risk List — below ${attReport.summary.shortageLine}%`}
  icon={TrendingDown}
+ hint={t("hintAtRisk")}
  action={
  <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
  {attReport.students.filter((s) => s.rate !== null && s.marked >= 3 && s.rate < 75).length} students
@@ -2402,6 +2407,7 @@ export function DeptAdminPanel({
  icon={BookOpen}
  title="No courses yet"
  hint="Create courses per program and semester before scheduling classes."
+ helpLink
  />
  ) : (
  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">

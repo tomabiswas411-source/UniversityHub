@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { GraduationCap, Moon, Sun, Menu, LayoutDashboard, UserRound } from "lucide-react";
+import { GraduationCap, Moon, Sun, Menu, LayoutDashboard, UserRound, LifeBuoy } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAuthStore } from "@/store/auth-store";
@@ -195,6 +195,18 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  Dashboard
  </button>
  )}
+ {/* D67-68: Help Center — same pill style, labeled via the i18n dict */}
+ <button
+ onClick={() => navigate("help")}
+ aria-current={view === "help" ? "page" : undefined}
+ className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-all ${
+ view === "help"
+ ? "bg-[#2D4F35] text-white shadow-md shadow-[#2D4F35]/30"
+ : "text-foreground/70 hover:text-green hover:bg-green/10"
+ }`}
+ >
+ {t("navHelp")}
+ </button>
  </nav>
 
  {/* Right actions */}
@@ -203,6 +215,18 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  {mounted && user && (
  <GlobalSearch navigate={navigate} />
  )}
+ {/* D67-68: Help Center entry — icon-only so it stays reachable on
+     phones (the pill nav is hidden there) and on the dashboard's
+     lg+ rail layout where the pill nav is not shown. */}
+ <Button
+ variant="ghost"
+ size="icon"
+ aria-label={t("navHelp")}
+ className="rounded-full"
+ onClick={() => navigate("help")}
+ >
+ <LifeBuoy className="w-5 h-5" />
+ </Button>
  <Button
  variant="ghost"
  size="icon"
@@ -220,6 +244,19 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  <Moon className="w-5 h-5" />
  )}
  </Button>
+
+ {/* D62-64: Bengali/English toggle — shows the language you would
+     switch TO ("বাং" while in English, "EN" while in Bengali) and
+     persists per signed-in user via the lang store. */}
+ <button
+ type="button"
+ aria-label={t("language")}
+ title={t("language")}
+ onClick={() => setLang(lang === "en" ? "bn" : "en", user?.id ?? null)}
+ className="h-9 w-9 shrink-0 rounded-full text-xs font-bold transition-colors text-foreground/70 hover:text-green hover:bg-green/10"
+ >
+ {lang === "en" ? "বাং" : "EN"}
+ </button>
 
  {/* Live alerts — only for signed-in users (polls /api/notifications) */}
  {mounted && user && <NotificationBell />}

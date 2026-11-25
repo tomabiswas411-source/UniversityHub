@@ -18,8 +18,10 @@ import {
   FolderDown,
   GraduationCap,
   History,
+  Info,
   LayoutDashboard,
   LayoutGrid,
+  LifeBuoy,
   Megaphone,
   Printer,
   ShieldCheck,
@@ -31,6 +33,8 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { bdWeekday } from "@/lib/date-bd";
 import { tr } from "@/lib/i18n";
+import { useLangStore } from "@/store/lang-store";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CountUp } from "@/components/shared/motion-primitives";
 import type { ScheduleChangeDTO, ScheduleDTO, TimeSlotDTO } from "@/types";
 import { DAY_LABELS, DAYS_OF_WEEK } from "@/types";
@@ -222,8 +226,10 @@ export function StatCard({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           {/* Wrap (not truncate) on phones — "Today's Classes" must never
-              degrade to "TODAY'S CL…" on a 2-column stat grid. */}
-          <p className="line-clamp-2 text-[10px] font-bold uppercase leading-[1.4] tracking-[0.1em] text-muted-foreground sm:tracking-[0.14em]">
+              degrade to "TODAY'S CL…" on a 2-column stat grid. Tighter
+              tracking at 375px keeps single words like "DEPARTMENTS" from
+              breaking mid-word. */}
+          <p className="line-clamp-2 text-[9px] font-bold uppercase leading-[1.4] tracking-[0.06em] text-muted-foreground sm:text-[10px] sm:tracking-[0.14em]">
             {label}
           </p>
           <p className="font-display text-3xl leading-tight text-heading">
@@ -248,16 +254,44 @@ export function StatCard({
   );
 }
 
-/* ---------------- Empty state ---------------- */
+/* ---------------- Inline help hint (D65-66) ----------------
+   A tiny info button with a one-line tooltip. Use it next to card
+   titles (SectionCard `hint` prop) so dense numbers explain
+   themselves without leaving the page. */
+export function InfoHint({ tip, label }: { tip: string; label?: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={label ?? tip}
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2D4F35]"
+        >
+          <Info className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-64 text-balance text-center">
+        {tip}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/* ---------------- Empty state ----------------
+   `helpLink` (D65-66) appends an illustrated "learn more" affordance
+   pointing at the Help Center for the emptiest first-run screens. */
 export function EmptyState({
   icon: Icon,
   title,
   hint,
+  helpLink = false,
 }: {
   icon: LucideIcon;
   title: string;
   hint?: string;
+  helpLink?: boolean;
 }) {
+  const lang = useLangStore((s) => s.lang);
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-12 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold/25">
@@ -265,6 +299,15 @@ export function EmptyState({
       </div>
       <p className="text-sm font-semibold">{title}</p>
       {hint && <p className="max-w-sm text-xs text-muted-foreground">{hint}</p>}
+      {helpLink && (
+        <a
+          href="/?view=help"
+          className="mt-1 inline-flex items-center gap-1.5 rounded-md text-xs font-semibold text-green underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2D4F35]"
+        >
+          <LifeBuoy className="h-3.5 w-3.5" aria-hidden />
+          {tr(lang, "helpLearnMore")}
+        </a>
+      )}
     </div>
   );
 }
@@ -273,12 +316,15 @@ export function EmptyState({
 export function SectionCard({
   title,
   icon: Icon,
+  hint,
   action,
   children,
   className,
 }: {
   title: string;
   icon?: LucideIcon;
+  /** Optional one-line explainer shown as an inline InfoHint next to the title. */
+  hint?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -293,6 +339,7 @@ export function SectionCard({
             </span>
           )}
           <h3 className="text-sm font-bold sm:text-base">{title}</h3>
+          {hint && <InfoHint tip={hint} />}
         </div>
         {action}
       </div>
