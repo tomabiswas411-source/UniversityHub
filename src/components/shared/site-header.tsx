@@ -64,6 +64,12 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  hydrateLang(user?.id ?? null);
  }, [user?.id, hydrateLang]);
 
+ /* D60-61 a11y: keep <html lang> in sync with the active UI language
+    so screen readers pick the right pronunciation rules. */
+ useEffect(() => {
+ document.documentElement.lang = lang === "bn" ? "bn" : "en";
+ }, [lang]);
+
  /* The sidebar rail (lg+) carries the brand ONLY on the dashboard.
     Everywhere else the header is the sole navigation — so its brand
     and pill nav stay visible on large screens there. */
@@ -145,7 +151,7 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  UniversityHub<span className="text-[#B8940A] dark:text-gold">.</span>
  </div>
  <div className="text-[10px] text-muted-foreground leading-tight">
- Academic Management Platform
+ {t("brandTag")}
  </div>
  </div>
  </button>
@@ -167,7 +173,7 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  : "text-foreground/70 hover:text-green hover:bg-green/10"
  }`}
  >
- Home
+ {t("navHome")}
  </button>
  {canSeePricing(user) && (
  <button
@@ -179,7 +185,7 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  : "text-foreground/70 hover:text-green hover:bg-green/10"
  }`}
  >
- Pricing
+ {t("navPricing")}
  </button>
  )}
  {user && (
@@ -192,7 +198,7 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  : "text-foreground/70 hover:text-green hover:bg-green/10"
  }`}
  >
- Dashboard
+ {t("navDashboard")}
  </button>
  )}
  {/* D67-68: Help Center — same pill style, labeled via the i18n dict */}
@@ -230,7 +236,7 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  <Button
  variant="ghost"
  size="icon"
- aria-label="Toggle theme"
+ aria-label={t("toggleTheme")}
  className="rounded-full"
  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
  >
@@ -266,7 +272,7 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  <DropdownMenuTrigger asChild>
  <button
  className="outline-none ring-[#2D4F35] focus-visible:ring-2 rounded-full"
- aria-label="Account menu"
+ aria-label={t("accountMenu")}
  >
  <Avatar className="w-9 h-9 border-2 border-[#2D4F35]/50 shadow-md shadow-[#2D4F35]/20">
  <AvatarFallback className="bg-gradient-to-br from-[#2D4F35] to-[#4A7C58] text-white text-xs font-bold">
@@ -285,13 +291,13 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  </DropdownMenuLabel>
  <DropdownMenuSeparator />
  <DropdownMenuItem onClick={() => navigate("dashboard")}>
- <LayoutDashboard className="w-4 h-4 mr-2" /> My Dashboard
+ <LayoutDashboard className="w-4 h-4 mr-2" /> {t("myDashboard")}
  </DropdownMenuItem>
  {(user.role === "teacher" ||
  user.role === "dept_admin" ||
  user.role === "super_admin") && (
  <DropdownMenuItem onClick={() => setProfileOpen(true)}>
- <UserRound className="w-4 h-4 mr-2" /> My Profile
+ <UserRound className="w-4 h-4 mr-2" /> {t("myProfile")}
  </DropdownMenuItem>
  )}
  <DropdownMenuSeparator />
@@ -302,7 +308,7 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  }}
  className="text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/30"
  >
- Log out
+ {t("logout")}
  </DropdownMenuItem>
  </DropdownMenuContent>
  </DropdownMenu>
@@ -311,7 +317,7 @@ export function SiteHeader({ view, navigate }: SiteHeaderProps) {
  onClick={() => navigate("login")}
  className={cn("rounded-full px-4 sm:px-5", GRADIENT_BTN)}
  >
- Login
+ {t("login")}
  </Button>
  )}
  {profileOpen && (

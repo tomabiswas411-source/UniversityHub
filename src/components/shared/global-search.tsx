@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/dialog";
 import { apiGet } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
+import { useT, useLangStore } from "@/store/lang-store";
+import { tr, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { AppView } from "@/app/page";
 
@@ -44,6 +46,18 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
  schedules: CalendarDays,
 };
 
+/* Group labels come from the server in English — re-map them through
+   the i18n dict so the search dialog reads natively in Bengali too. */
+const GROUP_I18N: Record<string, TKey> = {
+ universities: "searchLabel",
+ users: "searchLabelUsers",
+ students: "searchLabelStudents",
+ teachers: "searchLabelTeachers",
+ courses: "searchLabelCourses",
+ notices: "searchLabelNotices",
+ schedules: "searchLabelClasses",
+};
+
 export function GlobalSearch({
  navigate,
  className,
@@ -60,6 +74,8 @@ export function GlobalSearch({
  const debounceRef = useRef<number | null>(null);
  const seqRef = useRef(0);
  const user = useAuthStore((s) => s.user);
+ const t = useT();
+ const lang = useLangStore((s) => s.lang);
 
  /* Ctrl+K / Cmd+K opens search from anywhere. */
  useEffect(() => {
@@ -130,15 +146,15 @@ export function GlobalSearch({
  <button
  type="button"
  onClick={() => setOpen(true)}
- aria-label="Search (Ctrl+K)"
- title="Search (Ctrl+K)"
+ aria-label={`${t("search")} (Ctrl+K)`}
+ title={`${t("search")} (Ctrl+K)`}
  className={cn(
  "inline-flex h-9 items-center gap-2 rounded-full border bg-secondary/60 px-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
  className
  )}
  >
  <Search className="h-4 w-4" />
- <span className="hidden min-[420px]:inline">Search</span>
+ <span className="hidden min-[420px]:inline">{t("search")}</span>
  <kbd className="hidden sm:inline-flex h-5 items-center rounded border bg-muted px-1.5 text-[10px] font-semibold text-muted-foreground">
  Ctrl K
  </kbd>
@@ -148,8 +164,8 @@ export function GlobalSearch({
  <Dialog open={open} onOpenChange={setOpen}>
  <DialogContent className="max-w-lg p-0 gap-0 overflow-hidden">
  <DialogHeader className="sr-only">
- <DialogTitle>Global search</DialogTitle>
- <DialogDescription>Search {`{students, teachers, courses, notices and classes}`} scoped to your role.</DialogDescription>
+ <DialogTitle>{t("searchTitle")}</DialogTitle>
+ <DialogDescription>{t("searchDesc")}</DialogDescription>
  </DialogHeader>
  <div className="flex items-center gap-2 border-b px-4 py-3">
  <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -163,15 +179,15 @@ export function GlobalSearch({
  if (first) go(first);
  }
  }}
- placeholder="Search students, courses, notices, classes…"
- aria-label="Search query"
+ placeholder={t("searchPlaceholder")}
+ aria-label={t("search")}
  className="h-8 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
  />
  {loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
  {q && !loading && (
  <button
  type="button"
- aria-label="Clear search"
+ aria-label={t("clearSearch")}
  onClick={() => {
  setQ("");
  setGroups([]);
@@ -188,23 +204,24 @@ export function GlobalSearch({
  <div className="max-h-[60vh] overflow-y-auto p-2" role="listbox" aria-label="Search results">
  {canShowHint ? (
  <p className="px-3 py-8 text-center text-sm text-muted-foreground">
- Type at least 2 characters — results are scoped to your role.
+ {t("searchHint")}
  </p>
  ) : error ? (
  <p className="px-3 py-8 text-center text-sm text-rose-600">{error}</p>
  ) : totalResults === 0 && !loading ? (
  <div className="flex flex-col items-center gap-2 py-8 text-center">
  <SearchX className="h-8 w-8 text-muted-foreground/60" />
- <p className="text-sm font-medium">No matches for “{q.trim()}”</p>
- <p className="text-xs text-muted-foreground">Try a name, roll number, course code or notice title.</p>
+ <p className="text-sm font-medium">{t("searchNoMatch")} — “{q.trim()}”</p>
+ <p className="text-xs text-muted-foreground">{t("searchTry")}</p>
  </div>
  ) : (
  groups.map((g) => {
  const Icon = GROUP_ICONS[g.type] ?? Search;
+ const groupKey = GROUP_I18N[g.type];
  return (
  <div key={g.type} className="mb-1">
  <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
- {g.label}
+ {groupKey ? tr(lang, groupKey) : g.label}
  </p>
  {g.items.map((item) => (
  <button

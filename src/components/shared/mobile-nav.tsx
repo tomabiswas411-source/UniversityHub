@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { AppView } from "@/app/page";
 import { useAuthStore } from "@/store/auth-store";
+import { useT } from "@/store/lang-store";
 import { canSeePricing } from "@/lib/role-access";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,7 @@ interface MobileNavProps {
 export function MobileNav({ view, navigate }: MobileNavProps) {
  const { user } = useAuthStore();
  const isStudent = user?.role === "student";
+ const t = useT();
 
  /* Role-aware bottom bar — each role sees only what it needs:
     • visitor  → Home · Pricing · Login
@@ -42,15 +44,15 @@ export function MobileNav({ view, navigate }: MobileNavProps) {
   label: string;
   icon: React.ReactNode;
  }[] = [
-  { view: "home", label: "Home", icon: <Home className="w-5 h-5" /> },
+  { view: "home", label: t("navHome"), icon: <Home className="w-5 h-5" /> },
   ...(canSeePricing(user)
-   ? [{ view: "pricing" as AppView, label: "Pricing", icon: <Tag className="w-5 h-5" /> }]
+   ? [{ view: "pricing" as AppView, label: t("navPricing"), icon: <Tag className="w-5 h-5" /> }]
    : []),
   !isStudent
    ? user
-     ? { view: "dashboard" as AppView, label: "Dashboard", icon: <LayoutDashboard className="w-5 h-5" /> }
-     : { view: "login" as AppView, label: "Login", icon: <LogIn className="w-5 h-5" /> }
-   : { view: "dashboard" as AppView, label: "Dashboard", icon: <LayoutDashboard className="w-5 h-5" /> },
+     ? { view: "dashboard" as AppView, label: t("navDashboard"), icon: <LayoutDashboard className="w-5 h-5" /> }
+     : { view: "login" as AppView, label: t("login"), icon: <LogIn className="w-5 h-5" /> }
+   : { view: "dashboard" as AppView, label: t("navDashboard"), icon: <LayoutDashboard className="w-5 h-5" /> },
  ];
 
  /* Students: Home | (left) · SCAN (elevated centre) · Dashboard (right) */
@@ -61,7 +63,7 @@ export function MobileNav({ view, navigate }: MobileNavProps) {
    <nav
     className="lg:hidden fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background/90 backdrop-blur-xl"
     style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-    aria-label="Mobile navigation"
+    aria-label={t("mobileNavAria")}
    >
     <div className="grid grid-cols-3 items-end">
      {left.map((item) => (
@@ -72,7 +74,7 @@ export function MobileNav({ view, navigate }: MobileNavProps) {
      <button
       type="button"
       onClick={() => navigate("scan")}
-      aria-label="Scan attendance QR"
+      aria-label={t("scanQrAria")}
       aria-current={view === "scan" ? "page" : undefined}
       className="group relative flex flex-col items-center justify-start pt-1"
      >
@@ -90,7 +92,7 @@ export function MobileNav({ view, navigate }: MobileNavProps) {
         view === "scan" ? "text-green" : "text-muted-foreground"
        )}
       >
-       Scan
+       {t("scanShort")}
       </span>
      </button>
 
@@ -106,7 +108,7 @@ export function MobileNav({ view, navigate }: MobileNavProps) {
   <nav
    className="lg:hidden fixed bottom-0 inset-x-0 z-50 border-t border-border bg-background/90 backdrop-blur-xl"
    style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-   aria-label="Mobile navigation"
+   aria-label={t("mobileNavAria")}
   >
    <div
     className="grid"

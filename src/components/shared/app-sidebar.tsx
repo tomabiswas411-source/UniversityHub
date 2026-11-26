@@ -26,7 +26,8 @@ import {
 import { useAuthStore } from "@/store/auth-store";
 import { canSeePricing } from "@/lib/role-access";
 import { ROLE_LABELS } from "@/lib/role-labels";
-import { dashboardSectionsFor } from "@/components/dashboards/dashboard-shared";
+import { dashboardSectionsFor, sectionLabel } from "@/components/dashboards/dashboard-shared";
+import { useLangStore, useT } from "@/store/lang-store";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { AppView } from "@/app/page";
@@ -41,6 +42,9 @@ interface AppSidebarProps {
 export function AppSidebar({ view, navigate, tab }: AppSidebarProps) {
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  /* D62-64: sidebar labels follow the Bengali/English preference. */
+  const t = useT();
+  const lang = useLangStore((s) => s.lang);
 
   /* APP-CHROME RULE: the rail belongs to the dashboard only. Public
      views (home / department / pricing / login) keep the clean
@@ -68,16 +72,16 @@ export function AppSidebar({ view, navigate, tab }: AppSidebarProps) {
     icon: typeof Home;
     hint?: string;
   }[] = [
-    { view: "home", label: "Home", icon: Home, hint: "Universities & departments" },
+    { view: "home", label: t("navHome"), icon: Home, hint: t("hintHomeDepts") },
     ...(isStudent
-      ? [{ view: "scan" as AppView, label: "Scan QR", icon: ScanLine, hint: "Attendance check-in" }]
+      ? [{ view: "scan" as AppView, label: t("scanQr"), icon: ScanLine, hint: t("hintScanCheckin") }]
       : []),
     ...(canSeePricing(user)
-      ? [{ view: "pricing" as AppView, label: "Pricing", icon: Tag, hint: "Plans for institutions" }]
+      ? [{ view: "pricing" as AppView, label: t("navPricing"), icon: Tag, hint: t("hintPlansInstitutions") }]
       : []),
     user
-      ? { view: "dashboard" as AppView, label: "Dashboard", icon: LayoutDashboard, hint: "Your workspace" }
-      : { view: "login" as AppView, label: "Login", icon: LogIn, hint: "Staff & students" },
+      ? { view: "dashboard" as AppView, label: t("navDashboard"), icon: LayoutDashboard, hint: t("hintWorkspace") }
+      : { view: "login" as AppView, label: t("login"), icon: LogIn, hint: t("hintStaffStudents") },
   ];
 
   const initials =
@@ -119,7 +123,7 @@ export function AppSidebar({ view, navigate, tab }: AppSidebarProps) {
             UniversityHub<span className="text-gold">.</span>
           </p>
           <p className="text-[10px] leading-tight text-white/45">
-            Academic Management Platform
+            {t("brandTag")}
           </p>
         </div>
       </button>
@@ -129,7 +133,7 @@ export function AppSidebar({ view, navigate, tab }: AppSidebarProps) {
       {/* nav */}
       <nav className="relative flex-1 space-y-1 overflow-y-auto px-3 py-4 [scrollbar-width:thin]">
         <p className="px-2 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
-          Menu
+          {t("menuLabel")}
         </p>
         {items.map((item) => {
           const Icon = item.icon;
@@ -184,7 +188,7 @@ export function AppSidebar({ view, navigate, tab }: AppSidebarProps) {
           <div className="pt-3">
             <div className="mx-2 mb-2 h-px bg-white/10" aria-hidden />
             <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
-              Dashboard
+              {t("navDashboard")}
             </p>
             <div className="space-y-0.5">
               {sections.map((s) => {
@@ -221,7 +225,7 @@ export function AppSidebar({ view, navigate, tab }: AppSidebarProps) {
                       <Icon className="h-3.5 w-3.5" />
                     </span>
                     <span className="truncate text-[13px] font-semibold">
-                      {s.label}
+                      {sectionLabel(s.value, s.label, lang)}
                     </span>
                   </button>
                 );
@@ -249,8 +253,8 @@ export function AppSidebar({ view, navigate, tab }: AppSidebarProps) {
             </span>
             <button
               type="button"
-              aria-label="Log out"
-              title="Log out"
+              aria-label={t("logout")}
+              title={t("logout")}
               onClick={() => {
                 void (async () => {
                   try {
@@ -282,11 +286,11 @@ export function AppSidebar({ view, navigate, tab }: AppSidebarProps) {
             className="btn-shine flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#2D4F35] to-[#4A7C58] px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-[#2D4F35]/30 transition-transform hover:scale-[1.02]"
           >
             <LogIn className="h-4 w-4" />
-            Login Portal
+            {t("loginPortal")}
           </button>
         )}
         <p className="pt-2 text-center text-[9px] text-white/25">
-          Installable app · works offline
+          {t("installableNote")}
         </p>
       </div>
     </motion.aside>

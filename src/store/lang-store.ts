@@ -21,7 +21,8 @@ interface LangState {
  setLang: (lang: Lang, userId?: string | null) => void;
 }
 
-export const useLangStore = create<LangState>((set) => ({
+const createLangStore = () =>
+ create<LangState>((set) => ({
  lang: "en",
  hydrateFor: (userId) => {
  let stored: string | null = null;
@@ -42,7 +43,19 @@ export const useLangStore = create<LangState>((set) => ({
  }
  set({ lang });
  },
-}));
+ }));
+
+/* Turbopack dev can evaluate a shared module once per chunk layer; two
+   copies would give the header and the sidebar two independent stores
+   and the language toggle would only translate half the shell. Anchoring
+   the hook on globalThis guarantees every import resolves to ONE store. */
+const GLOBAL_KEY = "__uhLangStore__";
+const g = globalThis as typeof globalThis & {
+ __uhLangStore__?: ReturnType<typeof createLangStore>;
+};
+if (!g[GLOBAL_KEY]) g[GLOBAL_KEY] = createLangStore();
+
+export const useLangStore = g[GLOBAL_KEY];
 
 /** Selector hook: a stable translate function bound to the active language. */
 export function useT(): (key: TKey) => string {

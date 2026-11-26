@@ -138,24 +138,15 @@
 
 ---
 
-## 7. Phase 4 — Advanced Tools I (Day 43–56)
+## 7. Phase 4 — Advanced Tools I (Day 43–56) ✅ EXECUTED (commits `1a78a04`, `5c324c4`)
 
-- **D43–45** Dept analytics upgrade: attendance-trend lines per course, auto at-risk list (<75%), teacher workload balance.
-- **D46–48** **Report Center** (dept admin + super admin): PDF transcripts, batch result sheets, branded attendance summaries.
-- **D49–51** **Notification engine**: web push (PWA), daily digest opt-in, per-category sound rules, delivery log.
-- **D52–54** **Global search** from the header: students/teachers/courses/notices/schedules, role-scoped results.
-- **D55–56** Super-admin analytics upgrade: retention cohorts, feature-adoption heat, exportable CSV; acceptance + deploy.
+**Delivered:** dept analytics upgrade — per-course weekly attendance trend lines (6 weeks, top-5 marked courses), auto at-risk list (<75% with 3+ marks, live from the register), teacher workload balance + weekly density charts; **Report Center** for dept admin (student transcript, batch result sheet, attendance summary) + super admin (university profile sheet) with print-to-PDF sheets; **notification engine** — VAPID web push with subscription manager + delivery verification, while-you-were-away digest, per-category sound rules (9 types), notification delivery log card; **global search** (Ctrl/Cmd+K) — role-scoped students/teachers/courses/notices/classes with tab deep-links; super-admin analytics — retention cohorts by signup month, feature-adoption heat grid with CSV export (BOM, verified download). Browser-verified: dept analytics trend/at-risk/workload render live data; transcript + batch sheet + attendance summary selections work; bell settings expose push/digest/browser/9 sound toggles; search "Topu" → Students group → navigates to students tab; super-admin analytics shows MRR/ARR, growth, plan mix, leaderboard, retention cohorts (Nov 1 1 100%), adoption heat; CSV export downloads `platform-adoption-*.csv` with real rows.
 
 ---
 
-## 8. Phase 5 — User-Friendliness Pass (Day 57–70)
+## 8. Phase 5 — User-Friendliness Pass (Day 57–70) ✅ EXECUTED (commit `5c324c4` + shell i18n fix)
 
-- **D57–59** Page-by-page UX walkthrough (all roles × all tabs): consistent paddings, dialog patterns, plain-language error copy.
-- **D60–61** Accessibility: ARIA labels/roles, keyboard-only navigation pass, visible focus, contrast audit.
-- **D62–64** **Bengali/English i18n toggle** for all labels (default English, preference persisted per user).
-- **D65–66** Onboarding: first-login guided tour per role, illustrated empty states, inline help tooltips.
-- **D67–68** Help center: FAQ, role-based quick guides, contact-support card.
-- **D69–70** Performance UX: skeletons everywhere, optimistic updates, image optimization; mobile re-audit at 375px + deploy.
+**Delivered:** role-scoped onboarding tour (per-user once, deep-links into tabs, replayable from Help Center); **Bengali/English i18n** — typed 400+-key dict, per-user localStorage persistence, header toggle; shell fully translated (header nav/account menu, sidebar labels+hints+sections via `sectionLabel`, mobile nav incl. scan FAB, global search chrome + group labels, help center, tour); `<html lang>` syncs with the active language (screen-reader correctness); help center with live-search FAQ, 4 role quick guides, contact-support card; a11y pass — skip-link + `#main-content` target, aria-current nav, labeled icon buttons, F8 notifications region, visible focus rings verified by keyboard walk; UX consistency (consistent paddings, dialog patterns, plain-language errors, EmptyState/InfoHint); mobile re-audit at 375px — zero horizontal overflow, fixed bottom nav respecting safe-area, sidebar correctly hidden; footer sticky verified (sticks on short pages, pushed naturally on long). **Fix during acceptance:** lang store anchored on `globalThis` — Turbopack dev evaluated the module per chunk layer, giving the header and the sidebar two independent stores so the toggle only translated half the shell; now one shared store, verified by fresh-browser E2E (toggle → whole shell + html lang → bn; reload persists; toggle back → en).
 
 ---
 

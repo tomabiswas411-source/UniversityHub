@@ -45,6 +45,20 @@ const en = {
  menuLabel: "Menu",
  scanQr: "Scan QR",
  loginToStart: "Login",
+ // shell extras (sidebar hints, mobile nav, search chrome)
+ hintHomeDepts: "Universities & departments",
+ hintWorkspace: "Your workspace",
+ hintPlansInstitutions: "Plans for institutions",
+ hintScanCheckin: "Attendance check-in",
+ hintStaffStudents: "Staff & students",
+ installableNote: "Installable app · works offline",
+ loginPortal: "Login Portal",
+ scanShort: "Scan",
+ mobileNavAria: "Mobile navigation",
+ scanQrAria: "Scan attendance QR",
+ clearSearch: "Clear search",
+ searchTitle: "Global search",
+ searchDesc: "Search students, teachers, courses, notices and classes — scoped to your role.",
 
  // dashboard sections — shared
  tabOverview: "Overview",
@@ -239,6 +253,20 @@ const bn: Record<TKey, string> = {
  menuLabel: "মেনু",
  scanQr: "কিউআর স্ক্যান",
  loginToStart: "লগইন",
+ // shell extras (sidebar hints, mobile nav, search chrome)
+ hintHomeDepts: "বিশ্ববিদ্যালয় ও বিভাগসমূহ",
+ hintWorkspace: "আপনার কর্মক্ষেত্র",
+ hintPlansInstitutions: "প্রতিষ্ঠানের জন্য প্যাকেজ",
+ hintScanCheckin: "উপস্থিতি চেক-ইন",
+ hintStaffStudents: "শিক্ষক ও শিক্ষার্থী",
+ installableNote: "ইনস্টলযোগ্য অ্যাপ · অফলাইনেও চলে",
+ loginPortal: "লগইন পোর্টাল",
+ scanShort: "স্ক্যান",
+ mobileNavAria: "মোবাইল নেভিগেশন",
+ scanQrAria: "উপস্থিতির কিউআর স্ক্যান",
+ clearSearch: "খোঁজা মুছুন",
+ searchTitle: "গ্লোবাল সার্চ",
+ searchDesc: "শিক্ষার্থী, শিক্ষক, কোর্স, নোটিশ ও ক্লাস খুঁজুন — আপনার ভূমিকা অনুযায়ী।",
 
  // dashboard sections
  tabOverview: "সারসংক্ষেপ",
