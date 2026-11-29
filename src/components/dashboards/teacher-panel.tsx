@@ -49,6 +49,9 @@ import { QRAttendanceCard } from "@/components/dashboards/qr-attendance-card";
 import { ClassActionDialog } from "@/components/dashboards/class-action-dialog";
 import { AttendanceSheetCard } from "@/components/dashboards/attendance-sheet-card";
 import { RoomFinder } from "@/components/dashboards/teacher-room-finder";
+import ExamManagerCard from "@/components/dashboards/exam-manager-card";
+import { AiNoticeComposer } from "@/components/shared/ai-notice-composer";
+import AskHubCard from "@/components/shared/ask-hub-card";
 import {
  TeacherStudentsTab,
  type StudentsScopeState,
@@ -2284,6 +2287,11 @@ export function TeacherPanel({
  </Dialog>
  </TabsContent>
 
+ {/* ============ EXAMS (Phase 6 D79-80) ============ */}
+ <TabsContent value="exams" className="mt-4">
+ <ExamManagerCard role="teacher" />
+ </TabsContent>
+
  {/* ============ RESULTS ============ */}
  <TabsContent value="results" className="mt-4">
  <SectionCard
@@ -2463,7 +2471,11 @@ export function TeacherPanel({
  {/* ============ NOTICES (teacher publishes) ============ */}
  <TabsContent value="notices" className="mt-4 grid gap-6 lg:grid-cols-5">
  <FadeIn className="lg:col-span-2">
- <SectionCard title="Publish a Notice" icon={Megaphone}>
+ <SectionCard
+ title="Publish a Notice"
+ icon={Megaphone}
+ action={<AiNoticeComposer tone="formal" />}
+ >
  <form onSubmit={submitNotice} className="space-y-4">
  <div className="space-y-1.5">
  <Label htmlFor="n-title">Title *</Label>
@@ -2659,6 +2671,7 @@ export function TeacherPanel({
 
  {/* ============ INSIGHTS (Day 42) ============ */}
  <TabsContent value="insights" className="mt-4 space-y-4">
+ <AskHubCard role="teacher" />
  {insightsLoading && !insights ? (
  <PanelLoader label="Analysing your class performance…" />
  ) : insightsError && !insights ? (

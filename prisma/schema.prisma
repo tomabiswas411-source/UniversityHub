@@ -31,6 +31,7 @@ model Plan {
   isActive       Boolean  @default(true)
   sortOrder      Int      @default(0)
   universities   University[]
+  invoices       Invoice[]
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }
@@ -61,6 +62,7 @@ model University {
   users        User[]
   settings     SiteSettings?
   calendars    AcademicCalendar[]
+  invoices     Invoice[]
 }
 
 // Department — scoped unit inside a university
@@ -91,6 +93,7 @@ model Department {
   notices         Notice[]
   assignments     Assignment[]
   results         Result[]
+  exams           Exam[]
 
   @@unique([universityId, code])
 }
@@ -143,6 +146,7 @@ model User {
   notifications   Notification[]
   submissions     AssignmentSubmission[] @relation("SubmissionStudent")
   pushSubscriptions PushSubscription[]
+  examMarks       ExamMark[]             @relation("ExamMarkStudent")
 
   @@unique([universityId, email])
   @@unique([universityId, studentIdNumber])
@@ -192,6 +196,7 @@ model Course {
   schedules   Schedule[]
   assignments Assignment[]
   results     Result[]
+  exams       Exam[]
 
   @@unique([departmentId, code])
 }
@@ -613,4 +618,84 @@ model PlatformSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// ============ PHASE 6 D79-80: EXAM MODULE ============
+
+// A scheduled exam for a course. Marks live in ExamMark (per-exam rows) —
+// Result stays the student-facing single source of truth and is written
+// on publish. examType matches Result.examType so GPA rules still apply.
+model Exam {
+  id           String   @id @default(cuid())
+  departmentId String
+  courseId     String
+  title        String   // "CT-1", "Midterm Examination"
+  examType     String   @default("final") // ct1 | ct2 | midterm | final | assignment
+  examDate     String   // "2026-01-20" — YYYY-MM-DD (Dhaka local date)
+  startTime    String?  // "10:00"
+  durationMin  Int?
+  room         String?  // exam hall label (free text)
+  maxMarks     Float    @default(100)
+  status       String   @default("scheduled") // scheduled | marks_entered | published
+  createdBy    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  course     Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  marks      ExamMark[]
+
+  @@index([departmentId, examDate])
+  @@index([courseId, examType])
+  @@index([status])
+}
+
+// One row per (exam, student). Teacher enters/re-enters; the whole sheet
+// is upserted atomically on submit.
+model ExamMark {
+  id        String   @id @default(cuid())
+  examId    String
+  studentId String
+  marks     Float
+  maxMarks  Float    @default(100)
+  grade     String?
+  remarks   String?
+  enteredBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  exam    Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student User @relation("ExamMarkStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, studentId])
+  @@index([studentId])
+}
+
+// ============ PHASE 6 D81-82: BILLING ============
+
+// Platform billing invoice for a university's subscription period.
+// Lifecycle: open → paid | void (overdue is derived from dueDate at read
+// time for open invoices past their due date — no status drift).
+model Invoice {
+  id           String    @id @default(cuid())
+  universityId String
+  planId       String?
+  number       String    @unique // "INV-2026-0001"
+  amount       Float
+  periodStart  DateTime?
+  periodEnd    DateTime?
+  issueDate    DateTime  @default(now())
+  dueDate      DateTime?
+  status       String    @default("open") // open | paid | void
+  paidAt       DateTime?
+  method       String?   // bkash | bank | card | cash
+  note         String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  plan       Plan?      @relation(fields: [planId], references: [id])
+
+  @@index([universityId, status])
+  @@index([status, dueDate])
 }

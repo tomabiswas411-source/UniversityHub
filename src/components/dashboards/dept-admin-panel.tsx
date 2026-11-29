@@ -106,6 +106,11 @@ import {
 import { timeAgo } from "@/components/shared/notification-bell";
 import { DeptReportCenter } from "@/components/dashboards/report-sheets";
 import { NotificationDeliveryCard } from "@/components/dashboards/notification-delivery-card";
+import AskHubCard from "@/components/shared/ask-hub-card";
+import { AiNoticeComposer } from "@/components/shared/ai-notice-composer";
+import ExamManagerCard from "@/components/dashboards/exam-manager-card";
+import ExamReviewCard from "@/components/dashboards/exam-review-card";
+import TimetableGeneratorCard from "@/components/dashboards/timetable-generator-card";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api-client";
 import { downloadCsv, downloadCsvText } from "@/lib/csv";
 import { initials } from "@/lib/format";
@@ -1975,6 +1980,14 @@ export function DeptAdminPanel({
  )}
  </div>
  </SectionCard>
+
+ {/* Phase 6 D76-78: conflict-free auto-arrangement with review + apply */}
+ <TimetableGeneratorCard departmentId={departmentId} />
+ </TabsContent>
+
+ {/* ===== AI Assistant (Phase 6 D71-75) ===== */}
+ <TabsContent value="ai" className="space-y-4">
+ <AskHubCard role="dept_admin" />
  </TabsContent>
 
  {/* ===== Class Changes (dept-wide audit) ===== */}
@@ -2707,6 +2720,8 @@ export function DeptAdminPanel({
  title={`Notices (${notices.length})`}
  icon={Megaphone}
  action={
+ <>
+ <AiNoticeComposer tone="formal" />
  <Button
  size="sm"
  className={cn("h-10 sm:h-9", GRADIENT_BTN)}
@@ -2718,6 +2733,7 @@ export function DeptAdminPanel({
  <Plus className="h-4 w-4" />
  Add Notice
  </Button>
+ </>
  }
  >
  <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
@@ -2916,6 +2932,12 @@ export function DeptAdminPanel({
  </div>
  )}
  </SectionCard>
+ </TabsContent>
+
+ {/* ===== Exams (Phase 6 D79-80: scheduling + review flow) ===== */}
+ <TabsContent value="exams" className="space-y-4">
+ <ExamManagerCard role="dept_admin" />
+ <ExamReviewCard departmentId={departmentId} />
  </TabsContent>
 
  {/* ===== Results oversight (D13) ===== */}

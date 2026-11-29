@@ -96,6 +96,8 @@ import { SuperAdminUsersCard } from "@/components/dashboards/super-admin-users-c
 import { SuperReportCenter } from "@/components/dashboards/report-sheets";
 import { downloadCsv } from "@/lib/csv";
 import { SuperAdminSystemCard } from "@/components/dashboards/super-admin-system-card";
+import AskHubCard from "@/components/shared/ask-hub-card";
+import BillingCard from "@/components/dashboards/billing-card";
 import type {
  DepartmentDTO,
  PlanDTO,
@@ -1686,6 +1688,10 @@ export function SuperAdminPanel({
  </div>
  )}
  </SectionCard>
+
+ {/* Phase 6 D81-82: invoice lifecycle — create, mark-paid (extends
+ the subscription), void, renewal reminders, CSV export. */}
+ <BillingCard />
  </TabsContent>
 
  {/* ===== Analytics tab (Day 43) ===== */}
@@ -1914,6 +1920,11 @@ export function SuperAdminPanel({
  )}
  </>
  )}
+ </TabsContent>
+
+ {/* ===== AI Assistant (Phase 6 D71-75) ===== */}
+ <TabsContent value="ai" className="space-y-4">
+ <AskHubCard role="super_admin" />
  </TabsContent>
 
  {/* ===== D46-48: Super-admin Report Center tab ===== */}
