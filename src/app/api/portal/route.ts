@@ -1,5 +1,6 @@
 import { handle } from "@/lib/api-helpers";
 import { db } from "@/lib/db";
+import { cachedRead, READ_CACHE_TTL } from "@/lib/read-cache";
 import type { PlanDTO, UniversityDTO } from "@/types";
 
 /** Plan.features is a JSON string column — malformed data must not 500. */
@@ -12,9 +13,12 @@ function safeParseFeatures(raw: string | null | undefined): string[] {
  }
 }
 
-/** GET /api/portal — public platform data: universities, plans, stats */
+/** GET /api/portal — public platform data: universities, plans, stats.
+ * Phase 7 D93-95: 30 s public cache — the landing page is anonymous traffic;
+ * admin/manage mutations bust it (portal: prefix) so edits surface fast. */
 export async function GET() {
  return handle(async () => {
+ return cachedRead("portal:landing", READ_CACHE_TTL.portal, async () => {
  const [universities, plans] = await Promise.all([
  db.university.findMany({
  where: { isActive: true },
@@ -97,5 +101,6 @@ export async function GET() {
  schedules: scheduleCount,
  },
  };
+ });
  });
 }

@@ -108,6 +108,32 @@ export function rateLimit(
 }
 
 /**
+ * Mutation abuse-protection limiter (Phase 7, D85-87).
+ *
+ * Keyed by `scope:ip` — the same coarse key style as the login limiter.
+ * Scope separates route families (e.g. "manage-post", "exam") so one
+ * busy endpoint never starves another; the IP component caps a single
+ * abusive client. Session user id is deliberately NOT part of the key:
+ * the point of this limiter is to cap per-client WRITE volume regardless
+ * of which session the client holds, and swapping accounts must not
+ * reset the budget. Limits are generous (30-80 per 5 min) so real usage
+ * never trips — this is flood protection, not authorization.
+ *
+ * Per-instance in-memory only (same store as rateLimit): multi-region
+ * deployments would each keep their own counters, which is acceptable —
+ * the backstop's job is to blunt abuse spikes, not to meter billing.
+ * Throws ApiError(429) via rateLimit once the budget is exhausted.
+ */
+export function mutationRateLimit(
+  req: NextRequest,
+  scope: string,
+  max = 40,
+  windowMs: number = 5 * 60 * 1000
+): void {
+  rateLimit(`${scope}:${getClientIp(req)}`, max, windowMs);
+}
+
+/**
  * Best-effort client IP. The FIRST x-forwarded-for hop is client-supplied
  * and trivially spoofable (rotating it defeats the limiter); the LAST hop
  * is the one appended by the closest trusted proxy, so prefer that.

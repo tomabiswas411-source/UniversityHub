@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { handle, badRequest } from "@/lib/api-helpers";
+import { handle, badRequest, mutationRateLimit } from "@/lib/api-helpers";
 import { db } from "@/lib/db";
 import { requireSession, ApiError, type SessionPayload } from "@/lib/session";
 import {
@@ -1206,6 +1206,9 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  const { action } = await ctx.params;
  return handle(async () => {
  const session = await requireSession();
+ // Phase 7 D85-87: write-flood guard — 80 mutations / 5 min per client IP
+ // (attendance entries are bulk, so this stays generous).
+ mutationRateLimit(req, "teacher", 80);
 
  // ---------- Change password (self-service, any staff role) ----------
  // Staff could previously only get a password from an admin reset —
@@ -2178,6 +2181,8 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
  const { action } = await ctx.params;
  return handle(async () => {
  const session = await requireSession();
+ // Phase 7 D85-87: write-flood guard — 80 mutations / 5 min per client IP.
+ mutationRateLimit(req, "teacher", 80);
 
  // ---------- Self-service profile (any staff role incl. super admin) ----------
  // Whitelist of CONTACT fields only. Academic identity (name, designation,

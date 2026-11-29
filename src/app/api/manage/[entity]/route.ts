@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { handle, badRequest } from "@/lib/api-helpers";
+import { handle, badRequest, mutationRateLimit } from "@/lib/api-helpers";
 import { db } from "@/lib/db";
 import { requireSession, requireRole, ApiError, type SessionPayload } from "@/lib/session";
 import { logAdminAction, auditActor } from "@/lib/audit";
@@ -10,6 +10,7 @@ import { bdWeekday, bdEndOfDayUTC } from "@/lib/date-bd";
 import { computeCoursePerformance, computeGPA, percentToGrade } from "@/lib/grades";
 import { windowsOverlap } from "@/lib/time-utils";
 import { notifyUsers } from "@/lib/push";
+import { cachedRead, invalidateReadCache, READ_CACHE_TTL } from "@/lib/read-cache";
 
 /**
  * Department-scoped management API for dept_admin & super_admin.
@@ -253,6 +254,11 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 
  switch (entity) {
  case "overview": {
+ // Phase 7 D93-95: cache hot read (10 s TTL, scoped per department).
+ // 10 parallel dashboard loads used to serialize into ~11 s through the
+ // libsql adapter; now 1 execution + 9 cache hits. Every manage mutation
+ // busts this cache (see POST/PUT/DELETE below).
+ return cachedRead(`manage:overview:${departmentId}`, READ_CACHE_TTL.overview, async () => {
  const [
  teachers,
  students,
@@ -305,6 +311,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
  notices,
  schedules,
  };
+ });
  }
 
  case "stats": {
@@ -1128,6 +1135,11 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  return handle(async () => {
  // Phase 3 D40-41: auth first (parity with GET/PUT/DELETE).
  const session = await requireRole("super_admin", "dept_admin");
+ // Phase 7 D85-87: write-flood guard — 60 mutations / 5 min per client IP.
+ mutationRateLimit(req, "manage", 60);
+ // Phase 7 D93-95: writes bust the cached reads for this tenant.
+ invalidateReadCache("manage:");
+ invalidateReadCache("portal:");
  const entity = raw as Entity;
  if (!ENTITIES.includes(entity)) throw new ApiError(400, "Unknown entity");
  const actor = auditActor(session);
@@ -1754,6 +1766,11 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
  const entity = raw as Entity;
  return handle(async () => {
  const session = await requireRole("super_admin", "dept_admin");
+ // Phase 7 D85-87: write-flood guard — 60 mutations / 5 min per client IP.
+ mutationRateLimit(req, "manage", 60);
+ // Phase 7 D93-95: writes bust the cached reads for this tenant.
+ invalidateReadCache("manage:");
+ invalidateReadCache("portal:");
  const { searchParams } = new URL(req.url);
  const id = searchParams.get("id");
  if (!id) throw new ApiError(400, "id query param is required");
@@ -2276,6 +2293,11 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
  const entity = raw as Entity;
  return handle(async () => {
  const session = await requireRole("super_admin", "dept_admin");
+ // Phase 7 D85-87: write-flood guard — 60 mutations / 5 min per client IP.
+ mutationRateLimit(req, "manage", 60);
+ // Phase 7 D93-95: writes bust the cached reads for this tenant.
+ invalidateReadCache("manage:");
+ invalidateReadCache("portal:");
  const { searchParams } = new URL(req.url);
  const id = searchParams.get("id");
  if (!id) throw new ApiError(400, "id query param is required");

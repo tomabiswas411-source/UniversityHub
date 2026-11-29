@@ -1,44 +1,9 @@
-import { createRequire } from "module";
-import path from "path";
 import { PrismaClient } from "@prisma/client";
 import { PrismaLibSQL } from "@prisma/adapter-libsql";
 
 const globalForDb = globalThis as unknown as {
  prisma: PrismaClient | undefined;
 };
-
-/**
- * Load the PrismaClient CLASS freshly from disk, bypassing any module
- * cache. Dev-only hard reload for the "prisma generate ran while the dev
- * server was up" case: the running process keeps the pre-generate class
- * in its module cache, so every client it constructs silently misses the
- * new models (db.exam === undefined). Requiring through Node's loader
- * after clearing the cache always reads the freshly generated files.
- * Returns null when this isn't possible (bundled runtime / production) —
- * callers fall back to the statically imported class.
- */
-function loadFreshPrismaClient(
- adapter: PrismaLibSQL | undefined
-): PrismaClient | null {
- if (process.env.NODE_ENV === "production") return null;
- try {
- const nodeRequire = createRequire(path.join(process.cwd(), "package.json"));
- for (const key of Object.keys(nodeRequire.cache)) {
- if (key.includes(".prisma/client") || key.includes("@prisma/client")) {
- delete nodeRequire.cache[key];
- }
- }
- const mod = nodeRequire("@prisma/client") as {
- PrismaClient?: new (options: { adapter?: PrismaLibSQL }) => PrismaClient;
- };
- if (typeof mod?.PrismaClient !== "function") return null;
- console.warn("[db] loaded freshly generated Prisma client from disk");
- return new mod.PrismaClient(adapter ? { adapter } : {});
- } catch {
- // Bundled runtime without a Node require cache — fall back quietly.
- return null;
- }
-}
 
 function createPrismaClient(): PrismaClient {
  const tursoUrl = process.env.TURSO_DATABASE_URL;
@@ -50,7 +15,7 @@ function createPrismaClient(): PrismaClient {
  url: tursoUrl,
  authToken: tursoToken,
  });
- return loadFreshPrismaClient(adapter) ?? new PrismaClient({ adapter });
+ return new PrismaClient({ adapter });
  }
 
  // Fallback: local SQLite file (development). In production the FS is
@@ -64,38 +29,49 @@ function createPrismaClient(): PrismaClient {
  console.warn(
  "[db] TURSO env vars not set — falling back to local SQLite file (dev only)."
  );
- return loadFreshPrismaClient(undefined) ?? new PrismaClient();
+ return new PrismaClient();
 }
 
 /**
  * Model delegates the CURRENT schema guarantees. `prisma generate` running
  * while a dev server is up used to leave a STALE client in globalThis: the
- * guard below happily returned the old PrismaClient, whose delegates
- * predated the new models (db.exam === undefined → every new route 500s
- * with "Cannot read properties of undefined"). The cache is now validated
- * against the delegate list; a mismatch rebuilds the client from the
- * freshly generated files.
+ * cached PrismaClient kept delegates that predated the new models
+ * (db.exam === undefined → every new route 500s). The cache is probed
+ * against the delegate list.
+ *
+ * D93-95 load-test findings drove the current design:
+ * 1. A client built from a require-cache-busted "fresh" class SERIALIZED
+ *    queries (~175 ms each, one-at-a-time) while the statically imported
+ *    client runs truly parallel (10 queries ≈ 95 ms). The rebuild-on-probe
+ *    mechanism was therefore removed entirely.
+ * 2. A dev-mode middleware sandbox running jose.jwtVerify serialized the
+ *    whole server (see src/middleware.ts).
+ *
+ * So: the probe below only WARNS — it never rebuilds. After
+ * `prisma generate`, restart the dev server (documented in
+ * docs/deployment-runbook.md) to pick up the new client.
  */
 const REQUIRED_MODEL_DELEGATES = ["exam", "examMark"] as const;
 
-function cachedClientIsStale(client: PrismaClient): boolean {
- return REQUIRED_MODEL_DELEGATES.some(
+function warnIfClientStale(client: PrismaClient): void {
+ const missing = REQUIRED_MODEL_DELEGATES.filter(
  (m) => (client as unknown as Record<string, unknown>)[m] === undefined
  );
+ if (missing.length > 0) {
+ console.warn(
+ `[db] cached PrismaClient predates the generated schema (missing: ${missing.join(", ")}) — restart the dev server to pick up the new client`
+ );
+ }
 }
 
-export const db: PrismaClient =
- globalForDb.prisma && !cachedClientIsStale(globalForDb.prisma)
- ? globalForDb.prisma
- : (() => {
- if (globalForDb.prisma && cachedClientIsStale(globalForDb.prisma)) {
- console.warn(
- "[db] cached PrismaClient predates the generated schema — rebuilding client"
- );
+export const db: PrismaClient = (() => {
+ if (globalForDb.prisma) {
+ warnIfClientStale(globalForDb.prisma);
+ return globalForDb.prisma;
  }
  const client = createPrismaClient();
  if (process.env.NODE_ENV !== "production") {
  globalForDb.prisma = client;
  }
  return client;
- })();
+})();

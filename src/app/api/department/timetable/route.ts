@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { handle } from "@/lib/api-helpers";
+import { handle, mutationRateLimit } from "@/lib/api-helpers";
 import { db } from "@/lib/db";
 import { ApiError, requireSession, type SessionPayload } from "@/lib/session";
 import { logAdminAction, auditActor } from "@/lib/audit";
 import { windowsOverlap } from "@/lib/time-utils";
 import { DAYS_OF_WEEK, type DayOfWeek } from "@/types";
+import { invalidateReadCache } from "@/lib/read-cache";
 
 /* ============================================================
  * Phase 6 D76-78 — Smart Timetable Generator (dept_admin only)
@@ -717,6 +718,12 @@ export async function PUT(req: NextRequest) {
   return handle(async () => {
     const session = await requireSession();
     const departmentId = requireDeptAdmin(session);
+    // Phase 7 D85-87: write-flood guard — 20 timetable applies / 5 min per client IP
+    // (one PUT rewrites a whole program×semester grid; low natural frequency).
+    mutationRateLimit(req, "timetable", 20);
+    // Phase 7 D93-95: applying a timetable writes Schedule rows — bust caches.
+    invalidateReadCache("manage:");
+    invalidateReadCache("portal:");
     const actor = auditActor(session);
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const programId = typeof body.programId === "string" ? body.programId.trim() : "";

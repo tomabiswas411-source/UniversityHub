@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { handle } from "@/lib/api-helpers";
+import { handle, mutationRateLimit } from "@/lib/api-helpers";
 import { db } from "@/lib/db";
 import { requireSession, ApiError, type SessionPayload } from "@/lib/session";
 import { assertDepartmentAccess } from "@/lib/auth";
@@ -199,6 +199,8 @@ export async function POST(req: NextRequest) {
     if (session.role !== "teacher" && session.role !== "dept_admin" && session.role !== "super_admin") {
       throw new ApiError(403, "Only teachers and department admins can schedule exams");
     }
+    // Phase 7 D85-87: write-flood guard — 40 mutations / 5 min per client IP.
+    mutationRateLimit(req, "exam", 40);
 
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) throw new ApiError(400, "Invalid request body");
@@ -283,6 +285,8 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const session = await requireSession();
+    // Phase 7 D85-87: write-flood guard — 40 mutations / 5 min per client IP.
+    mutationRateLimit(req, "exam", 40);
     const url = new URL(req.url);
     const id = url.searchParams.get("id");
     if (!id) throw new ApiError(400, "id query param is required");
@@ -434,6 +438,8 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   return handle(async () => {
     const session = await requireSession();
+    // Phase 7 D85-87: write-flood guard — 40 mutations / 5 min per client IP.
+    mutationRateLimit(req, "exam", 40);
     const url = new URL(req.url);
     const id = url.searchParams.get("id");
     if (!id) throw new ApiError(400, "id query param is required");

@@ -63,6 +63,7 @@ server.log
 /tests/
 /mini-services/
 /db/*.db
+/db/backups/
 /research/
 Caddyfile
 

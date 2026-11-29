@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { handle } from "@/lib/api-helpers";
+import { handle, mutationRateLimit } from "@/lib/api-helpers";
 import { db } from "@/lib/db";
 import { requireRole, ApiError } from "@/lib/session";
 import { logAdminAction, auditActor } from "@/lib/audit";
@@ -221,6 +221,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const session = await requireRole("super_admin");
+    // Phase 7 D85-87: write-flood guard — 40 mutations / 5 min per client IP.
+    mutationRateLimit(req, "billing-invoices", 40);
     const actor = auditActor(session);
 
     const body = await req.json().catch(() => ({}));
@@ -357,6 +359,8 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const session = await requireRole("super_admin");
+    // Phase 7 D85-87: write-flood guard — 40 mutations / 5 min per client IP.
+    mutationRateLimit(req, "billing-invoices", 40);
     const actor = auditActor(session);
 
     const body = await req.json().catch(() => ({}));

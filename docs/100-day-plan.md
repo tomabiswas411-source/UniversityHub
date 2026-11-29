@@ -156,15 +156,9 @@
 
 ---
 
-## 10. Phase 7 — Scale, Security & Launch (Day 85–100)
+## 10. Phase 7 — Scale, Security & Launch (Day 85–100) ✅ EXECUTED (D85–95 + beta program defined; launch-day items remain)
 
-- **D85–87** Security hardening: rate-limit coverage on all mutations, security headers, session policy review, secret rotation drill.
-- **D88–89** `middleware.ts` backstop: route-pattern guard so an unguarded route cannot ship.
-- **D90–92** Backup/restore drills (Turso snapshots + local fallback), demo-tenant seed scripts, staging checklist.
-- **D93–95** Load tests (typical + peak), cache hot reads, fix findings.
-- **D96–98** **Beta program**: onboard 2–3 real departments; collect feedback; prioritized fix batches.
-- **D99** Documentation: admin manual, teacher/student quick guides, deployment runbook.
-- **D100** Launch checklist (security, backups, KPIs, support channel) · v1.0 tag · changelog · go-live.
+**Delivered:** middleware backstop (`middleware.ts`) — cookie-presence check + 5 security headers on every response, matcher over all `/api` routes + pages (jose-in-dev-sandbox serialization finding → full JWT verification stays in `requireSession`); mutation rate-limit coverage matrix — manage 60, admin 40, teacher 80, exam 40/30, timetable 20, billing 40 per 5 min; session policy review — cookie attributes verified (httpOnly / secure in prod / sameSite lax / 7-day); guard matrix `qa/phase7-guard-matrix.ts` **ALL PASS** (14 checks incl. forged-token 401, role 403s, security headers present, 429); backup/restore scripts + drill — read-only snapshot of live Turso (474 rows / 25 tables → `db/backups/backup-2026-11-29T01-04-29-039Z.json`) restored into the local drill DB with 25/25 per-table counts verified; demo-tenant seeder live (slug `demo`); load tests (D93–95): two systemic serialization root causes fixed — `db.ts` per-request client rebuild (per-request cache-bust → ~2 GB OOM + 7.3 s parallel page loads) and jose-in-middleware sandbox — plus hot-read TTL cache with single-flight + mutation invalidation (`src/lib/read-cache.ts`; manage/admin/timetable mutations bust it): portal p50 7577→8 ms, typical 129 s→29.3 s wall (4.4× throughput), peak errors 74%→0.1%; docs suite shipped (`admin-manual`, `teacher-student-guides`, `deployment-runbook`, `launch-checklist`, `beta-onboarding`, CHANGELOG v0.9.0); beta program defined (outreach EN/BN, 10-step setup, feedback form incl. the deferred library/hostel/transport demand question); D83–84 stretch gate = **DEFERRED** with written rationale (revisit post-beta). **v1.0 gate remaining:** production re-measure of load tests + custom domain + beta cohort onboarding are launch-day items.
 
 ---
 

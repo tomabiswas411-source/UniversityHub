@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { handle } from "@/lib/api-helpers";
+import { handle, mutationRateLimit } from "@/lib/api-helpers";
 import { db } from "@/lib/db";
 import { requireRole, ApiError } from "@/lib/session";
 import { logAdminAction, auditActor } from "@/lib/audit";
@@ -7,6 +7,7 @@ import { hashPassword } from "@/lib/auth";
 import { bdEndOfDayUTC } from "@/lib/date-bd";
 import { runCleanup } from "@/lib/cleanup";
 import { notifyUsers } from "@/lib/push";
+import { invalidateReadCache } from "@/lib/read-cache";
 
 /** Trimmed, hard-capped string — long-field caps keep free-text abuse
     from bloating university rows (2000 chars max, 200 for short ones). */
@@ -548,6 +549,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
  const { action } = await ctx.params;
  return handle(async () => {
  const session = await requireRole("super_admin");
+ // Phase 7 D85-87: write-flood guard — 40 mutations / 5 min per client IP
+ // (login-adjacent credential flows live in /api/auth/* and keep their own tighter limits).
+ mutationRateLimit(req, "admin", 40);
+ // Phase 7 D93-95: admin writes (staff provisioning, plan/university edits)
+ // change tenant directory data — bust the cached manage/portal reads.
+ invalidateReadCache("manage:");
+ invalidateReadCache("portal:");
  const actor = auditActor(session);
  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
 
@@ -925,6 +933,12 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
  const { action } = await ctx.params;
  return handle(async () => {
  const session = await requireRole("super_admin");
+ // Phase 7 D85-87: write-flood guard — 40 mutations / 5 min per client IP.
+ mutationRateLimit(req, "admin", 40);
+ // Phase 7 D93-95: admin writes (staff provisioning, plan/university edits)
+ // change tenant directory data — bust the cached manage/portal reads.
+ invalidateReadCache("manage:");
+ invalidateReadCache("portal:");
  const actor = auditActor(session);
  const { searchParams } = new URL(req.url);
  const id = searchParams.get("id");
@@ -1333,6 +1347,12 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
  const { action } = await ctx.params;
  return handle(async () => {
  const session = await requireRole("super_admin");
+ // Phase 7 D85-87: write-flood guard — 40 mutations / 5 min per client IP.
+ mutationRateLimit(req, "admin", 40);
+ // Phase 7 D93-95: admin writes (staff provisioning, plan/university edits)
+ // change tenant directory data — bust the cached manage/portal reads.
+ invalidateReadCache("manage:");
+ invalidateReadCache("portal:");
  const actor = auditActor(session);
  const { searchParams } = new URL(req.url);
  const id = searchParams.get("id");

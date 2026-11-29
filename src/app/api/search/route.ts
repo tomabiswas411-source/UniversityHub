@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { handle } from "@/lib/api-helpers";
 import { requireSession, ApiError } from "@/lib/session";
 import { db } from "@/lib/db";
+import { cachedRead, READ_CACHE_TTL } from "@/lib/read-cache";
 
 /**
  * Global search (Phase 4, D52-54) — one endpoint, role-scoped results.
@@ -41,6 +42,13 @@ export async function GET(req: NextRequest) {
  throw new ApiError(400, "Type at least 2 characters to search");
  }
  const like = q.slice(0, 80);
+ // Phase 7 D93-95: 10 s cache keyed by (role, dept, query) — same role
+ // + dept + query within 10 s hits the cache instead of re-running the
+ // 5-6 LIKE scans through the serialized adapter.
+ return cachedRead(
+ `search:${session.role}:${session.departmentId ?? "-"}:${like.toLowerCase()}`,
+ READ_CACHE_TTL.search,
+ async (): Promise<{ q: string; groups: SearchGroup[] }> => {
  const groups: SearchGroup[] = [];
 
  if (session.role === "super_admin") {
@@ -261,5 +269,7 @@ export async function GET(req: NextRequest) {
  }
 
  return { q: like, groups };
+ }
+ );
  });
 }

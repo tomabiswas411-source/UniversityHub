@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { handle } from "@/lib/api-helpers";
+import { handle, mutationRateLimit } from "@/lib/api-helpers";
 import { db } from "@/lib/db";
 import { requireSession, ApiError } from "@/lib/session";
 import { assertDepartmentAccess } from "@/lib/auth";
@@ -142,6 +142,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const session = await requireSession();
+    // Phase 7 D85-87: write-flood guard — 30 bulk saves / 5 min per client IP.
+    mutationRateLimit(req, "exam-marks", 30);
     const body = (await req.json().catch(() => null)) as {
       examId?: unknown;
       entries?: unknown;
