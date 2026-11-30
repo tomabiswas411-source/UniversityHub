@@ -1,106 +1,59 @@
 {
-  "base": "http://localhost:3000",
+  "base": "https://universityhub-rho.vercel.app",
   "loginSeedStatus": 200,
-  "generatedAt": "2026-11-29T02:01:42.210Z",
+  "generatedAt": "2026-11-29T23:59:46.090Z",
   "scenarios": [
     {
       "scenario": "typical",
       "concurrency": 10,
       "totalRequests": 200,
-      "wallSeconds": 29.27,
-      "reqPerSec": 6.8,
-      "errors": 0,
+      "wallSeconds": 232.79,
+      "reqPerSec": 0.9,
+      "errors": 38,
       "perEndpoint": [
         {
           "name": "page",
           "count": 50,
-          "p50": 39,
-          "p95": 367,
-          "max": 444,
+          "p50": 17,
+          "p95": 277,
+          "max": 283,
           "errors": 0,
           "r429": 0
         },
         {
           "name": "portal",
           "count": 50,
-          "p50": 8,
-          "p95": 73,
-          "max": 86,
+          "p50": 13686,
+          "p95": 14933,
+          "max": 15028,
           "errors": 0,
           "r429": 0
         },
         {
           "name": "manage",
           "count": 50,
-          "p50": 2444,
-          "p95": 5157,
-          "max": 6343,
-          "errors": 0,
+          "p50": 20000,
+          "p95": 20001,
+          "max": 20001,
+          "errors": 36,
           "r429": 0
         },
         {
           "name": "search",
           "count": 50,
-          "p50": 2448,
-          "p95": 4126,
-          "max": 4228,
-          "errors": 0,
-          "r429": 0
-        }
-      ],
-      "warnings": [
-        "manage: p95 5157ms > 2000ms threshold",
-        "search: p95 4126ms > 2000ms threshold"
-      ]
-    },
-    {
-      "scenario": "peak",
-      "concurrency": 50,
-      "totalRequests": 2000,
-      "wallSeconds": 292.18,
-      "reqPerSec": 6.8,
-      "errors": 2,
-      "perEndpoint": [
-        {
-          "name": "page",
-          "count": 500,
-          "p50": 1322,
-          "p95": 1858,
-          "max": 1878,
-          "errors": 0,
-          "r429": 0
-        },
-        {
-          "name": "portal",
-          "count": 500,
-          "p50": 266,
-          "p95": 1591,
-          "max": 9966,
-          "errors": 0,
-          "r429": 0
-        },
-        {
-          "name": "manage",
-          "count": 500,
-          "p50": 14033,
-          "p95": 15262,
-          "max": 20000,
+          "p50": 15172,
+          "p95": 19936,
+          "max": 20001,
           "errors": 2,
           "r429": 0
-        },
-        {
-          "name": "search",
-          "count": 500,
-          "p50": 13049,
-          "p95": 13285,
-          "max": 17318,
-          "errors": 0,
-          "r429": 0
         }
       ],
       "warnings": [
-        "manage: p95 15262ms > 2000ms threshold",
-        "search: p95 13285ms > 2000ms threshold"
+        "portal: p95 14933ms > 2000ms threshold",
+        "manage: p95 20001ms > 2000ms threshold",
+        "manage: error rate 72.0% > 1% (status 0 The operation timed out.; status 0 The operation timed out.; status 0 The operation timed out.; status 0 The operation timed out.; status 0 The operation timed out. …)",
+        "search: p95 19936ms > 2000ms threshold",
+        "search: error rate 4.0% > 1% (status 0 The operation timed out.; status 0 The operation timed out.)"
       ]
     }
   ]

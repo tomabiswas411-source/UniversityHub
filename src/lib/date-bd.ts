@@ -133,6 +133,34 @@ export function bdDaysAgoISO(days: number): string {
 }
 
 /**
+ * The nearest date (today or up to 6 days back, Asia/Dhaka) whose calendar
+ * weekday matches the given class meeting day (lowercase "monday"…).
+ *
+ * UX context (launch-gate browser E2E): the teacher attendance form used to
+ * keep the date on "today" for EVERY class, so selecting a class that meets
+ * on a different weekday guaranteed a 400 ("This class meets on tuesday —
+ * you cannot file a register for a different day") the moment the teacher
+ * pressed Save. Defaulting to the class's most recent meeting day makes the
+ * form immediately submittable; the date input stays fully editable.
+ */
+export function bdNearestMeetingISO(dayOfWeek: string): string {
+  const target = [
+    "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+  ].indexOf(dayOfWeek.trim().toLowerCase());
+  if (target < 0) return bdTodayISO();
+  for (let back = 0; back < 7; back++) {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - back);
+    const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(d);
+    // Noon-UTC construction: the calendar weekday of that YMD, immune to the
+    // 00:00 Dhaka = 18:00 UTC-previous-day trap.
+    const [y, m, dd] = iso.split("-").map(Number);
+    if (new Date(Date.UTC(y, m - 1, dd, 12)).getUTCDay() === target) return iso;
+  }
+  return bdTodayISO();
+}
+
+/**
  * Weekday ("monday"…) of a YYYY-MM-DD calendar date. Pure date math on a
  * locally-constructed Date — no timezone drift, since only the calendar
  * day matters (hours are zeroed at local midnight).

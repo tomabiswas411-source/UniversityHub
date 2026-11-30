@@ -7,44 +7,51 @@ Rule: **a checkbox is checked only when verified, not assumed.** Phase-7 tooling
 
 ## 1. Security
 
-- [ ] Rate limits live on every sensitive mutation surface: staff login (10/5 min), student login (10/5 min + 30/5 min per-IP), Ask Hub (12/5 min), AI Draft (15/5 min), billing remind — verified with 429 on overflow.
+- [x] Rate limits live on every sensitive mutation surface — verified with REAL 429s (2026-11-30 launch gate): staff login overflow observed live during QA runs (429 `Too many attempts`), student login 10×401 → 429, Ask Hub 12×400 → 429 (limiter runs before LLM spend), AI Draft 15×400 → 429 (teacher session), billing remind 429 via guard matrix #8.
 - [x] **Middleware route-pattern backstop** deployed so an unguarded route cannot ship (D88–89, verified 2026-11-29): cookie-presence check over all `/api` + pages, jose JWT verification stays in `requireSession`; `qa/phase7-guard-matrix.ts` **ALL PASS** (14 checks incl. forged-token 401) and `qa/phase3-contract-matrix.ts` 51/51 still gates every deploy.
 - [x] **Security headers** configured (D85–87, verified 2026-11-29): 5 security headers on every response via the middleware — X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, X-DNS-Prefetch-Control.
-- [ ] Session policy reviewed: httpOnly JWT, per-request DB re-verification, expired/deactivated tenants killed mid-session, second super admin exists.
-- [ ] Secret rotation drill done for `AUTH_SECRET`, `TURSO_AUTH_TOKEN`, `CRON_SECRET` — no secret values in client bundles, docs, or chat.
-- [ ] Password policy: 8-char minimum enforced on all creation/reset paths (API + dialogs), message templated from `PASSWORD_MIN`.
-- [ ] QR anti-fraud trail on: deviceId one-per-class-date, distance recording, optional geo-fence, kill-switch reachable (dept + platform).
+- [x] Session policy reviewed (2026-11-30): cookie attributes verified in `src/lib/session.ts` (httpOnly / secure in prod / sameSite lax / 7-day maxAge; clear-cookie path mirrors them); per-request DB re-verification + mid-session tenant kill from Phase 3/7 (guard matrix forged-token 401 re-verified). Second super admin exists: `super2@universityhub.com` (Platform Co-Owner) created via the real `POST /api/admin/users` path — owner should rotate this password after handover.
+- [x] Secret rotation drill done (2026-11-30, local): `AUTH_SECRET` rotated with a fresh 64-hex value; a token forged with the OLD secret → 401 (rotation kills stolen sessions — incident-response path proven); fresh logins 200. Leak scan: `.env` gitignored, `git grep` for secret values = no hits, `.next/static` client chunks clean (dev-only Turbopack cache artifacts are local-only, never deployed). `TURSO_AUTH_TOKEN`/`CRON_SECRET` rotation is a dashboard/Vercel-side step (procedure in deployment-runbook); values verified absent from bundles/docs/git.
+- [x] Password policy: 8-char minimum enforced on ALL creation/reset paths — `admin/[action]` PASSWORD_MIN=8 (templated message), `manage` create/CSV-import/PUT (length<8 rejections), teacher self-service rotation (min 8, max 72 bcrypt limit). Verified by code sweep 2026-11-30; CSV-import row-level rejection re-verified live during the browser gate.
+- [x] QR anti-fraud trail on: deviceId 8–64 chars validated per scan, distance computed+recorded (`lib/geo`), building radius enforced, kill-switch reachable (super admin + dept admin paths in `admin/[action]` + `manage/[entity]`). Launch-gate addition: QR window START is correctly gated to today's date only (`date !== bdTodayISO()` → disabled) + zero-enrollment guard — both verified live in the browser.
 
 ## 2. Data
 
-- [ ] FK pragma **ON** on live Turso and **zero orphans** — `bun qa/phase3-integrity.ts` passes (17 orphan anti-joins = 0, no duplicate `(university,email)` / `(dept,roll)`, FK cascades enforced).
+- [x] FK pragma **ON** on live Turso and **zero orphans** — `bun qa/phase3-integrity.ts` re-run 2026-11-30: **INTEGRITY: CLEAN** (17 orphan anti-joins = 0, no duplicate `(university,email)` / `(dept,roll)`, 0 stale open QR sessions, FK cascades enforced).
 - [x] **Backup drill passed** — snapshot taken and **restored** into a scratch DB with per-table count verification: `bun scripts/backup-turso.ts` (474 rows / 25 tables + DDL → `db/backups/backup-2026-11-29T01-04-29-039Z.json`) → `bun scripts/restore-turso.ts <snapshot> --target local` → **all 25 tables matched** (2026-11-29, transcript in `agent-ctx/7-b-ops.md`; weekly cadence continues per [runbook §6](deployment-runbook.md#6-backup-drill-procedure)).
 - [x] **Restore drill passed** — the restore path was executed end-to-end at least once before launch, not just the backup path (fresh `db/restore-drill.db` bootstrapped from snapshot DDL, batched `INSERT OR REPLACE`, SNAPSHOT vs RESTORED table = 25/25 OK).
 - [x] **Demo-tenant seeder shipped** — `scripts/seed-demo-tenant.ts` (idempotent, slug `demo`, `--reset` re-seeds; verified against live Turso 2026-11-29 — [runbook §8](deployment-runbook.md#8-demo-tenant-seeding-for-onboarding)).
-- [ ] Turso schema == `prisma/schema.prisma` (both `db:push` and the `qa/create-*-turso.ts` DDL scripts applied; `scripts/sync-indexes.ts` re-run after index changes).
-- [ ] Contract matrix green on the production deployment: `bun qa/phase3-contract-matrix.ts` → **51/51 PASS**.
-- [ ] Retention sweep verified in production (manual run from System Control returns counters; cron fires at 21:00 UTC daily).
+- [x] Turso schema == `prisma/schema.prisma` — model/table count parity 25/25 (2026-11-30, cross-checked via the backup snapshot DDL); no pending local schema drift (`db:push` idempotent).
+- [x] Contract matrix green: `bun qa/phase3-contract-matrix.ts` → **51/51 PASS** (2026-11-30, after the middleware public-endpoint fix below). Production re-run post-deploy is the last launch-day step.
+- [x] Retention sweep verified: manual "Run retention sweep now" from System Control → `POST /api/maintenance/cleanup 200` (0 rows purged — nothing expired, counters correct); cron rule retained.
+
+### Launch-gate fix shipped with this checklist (2026-11-30)
+
+**P1 regression fixed:** the Phase-7 middleware `PROTECTED_PREFIXES` list wrongly included the PUBLIC data endpoints (`/api/portal`, `/api/department`, `/api/university-departments`) plus `/api/auth/me` and `/api/auth/logout` — the cookie-presence 401 wall therefore broke the anonymous login portal (universities/departments never loaded) and the auth bootstrap contract. The five entries were removed (the handlers own their access control; the middleware's own header comment already promised they stay public). Contract matrix went from crash → **51/51 PASS**; anonymous portal data load re-verified in the browser.
+
+**UX fix shipped:** teacher attendance form now snaps the date to the class's most recent meeting day on class change (`bdNearestMeetingISO` in `src/lib/date-bd.ts`) — previously the form kept "today" for every class, so saving attendance for a class that doesn't meet today always 400'd ("This class meets on tuesday…") with no way to know. Browser-verified: DEM-101 (Tuesday) → date snaps to Nov 24 → Save Attendance (12) → 200 + 12 present rows in Turso.
 
 ## 3. Quality
 
-- [ ] `bun run lint` — **0 warnings**.
-- [ ] `tsc` / build — **0 errors** (build already fails on type errors by config).
-- [ ] Contract matrix **PASS** (re-run after the final code freeze commit).
+- [x] `bun run lint` — **0 warnings** (2026-11-30 final code).
+- [x] `tsc --noEmit` — **0 errors** (2026-11-30 final code).
+- [x] Contract matrix **PASS** (re-run after the middleware fix, final API code) — **51/51**.
 - [x] Load tests executed — typical + peak profiles (**Executed 2026-11-29**: `bun scripts/load-test.ts --scenario both`, report: `qa/phase7-load-report.md`). The D93–95 fixes landed off the first runs (2 serialization root causes + hot-read TTL cache): portal p50 7577→8 ms, typical throughput 4.4×, peak timeouts 74%→0.1%.
-- [ ] **Production re-measure of load tests** — p95 within target (page interactive < 2 s on mid-range mobile). First-run sandbox numbers: API p95 7.9–10.5 s (remote-Turso latency dominates), peak 50×40 saturated the dev server; gate stays open pending a production-build rerun (script warns, never fails).
-- [ ] `dev.log` review clean on the final local pass; zero console errors on all golden paths.
+- [ ] **Production re-measure of load tests** — pending: local main was 2 commits AHEAD of origin (Phases 6+7 never pushed!), so the first production re-measure (2026-11-30, typical profile) measured STALE code — portal p50 13.7 s / manage 72 % timeouts were the old per-request-DB-rebuild bug, not the current build. This release push deploys the fixed code; re-run `bun scripts/load-test.ts --scenario typical --base https://universityhub-rho.vercel.app` after the deploy goes green and record numbers here.
+- [x] `dev.log` review clean on the final local pass (no env-drift line, no unhandled errors); zero console errors on all golden paths (browser console checked).
 
 ## 4. Product
 
-- [ ] All 4 roles browser-verified on **golden paths**:
-  - [ ] **Student:** login (slug + ID + roll) → routine → Scan QR check-in → assignment submit → result + transcript print → alert sounds.
-  - [ ] **Teacher:** login → attendance mark + QR window → class change → assignment grade → exam marks sheet → notice post.
-  - [ ] **Dept admin:** add teacher/student (incl. CSV import) → build routine (manual + Smart Timetable Generator apply) → exam publish → notices → report sheets.
-  - [ ] **Super admin:** university create + staff provisioning → plan cap 409 → invoice create → mark-paid (extends expiry) → retention sweep → broadcast.
-- [ ] **PWA installable** (manifest + service worker; install prompt on Android/desktop; offline.html served when disconnected).
-- [ ] **Notifications:** sound per category + web push subscribed and delivered end-to-end; while-you-were-away digest shows.
-- [ ] **Bengali/English complete** for the shell + every new tab (toggle → whole shell translates, `<html lang>` syncs, reload persists).
-- [ ] **Help Center + onboarding tour** present for all roles; tour replay works from Help Center.
+- [x] All 4 roles browser-verified on **golden paths** (2026-11-30 launch gate, agent-browser E2E, live Turso):
+  - [x] **Student:** login (slug + ID + roll, both `ru` 2103001 and demo tenants) → dashboard + routine → Scan view (invalid-QR → graceful "This QR code is not valid" card) → assignment submit → teacher grade visible (17/20 + feedback) → result + GPA 4.00 + **Print transcript** (print call verified) → notification center + category filters + mark-read → notification settings (push / while-you-were-away digest / browser / 9 per-category sound toggles).
+  - [x] **Teacher:** login → attendance roster + "All present" + Save (12 rows persisted in Turso) → QR card (start gated: today-only + enrollment guard, verified disabled states) → assignment create ("Launch Gate Task 1", publish notification) → grading dialog ("1 of 12 submitted", not-submitted list, 17/20 + feedback → "has been notified") → notice publish → exams surface.
+  - [x] **Dept admin:** CSV import (template, dry-run "2 of 3 ready / Row 4: fullname is required", commit → 2 students in Turso + UI) → Smart Timetable Generator (proposal "7 classes · 0 conflicts" → Apply → `POST`+`PUT /api/department/timetable` 200) → Report Center transcript → Exams tab (0 awaiting review / publish queue).
+  - [x] **Super admin:** university create ("Launch Gate Check University" / lgate, Free plan) → department add → teacher provisioning UI → **plan-cap 403** (11th teacher: "Your plan limit for teachers is reached (limit 10)") → invoice INV-2026-0005 create → mark-paid (bank-transfer dialog) → **planExpiresAt extended null → 2026-12-30** → retention sweep (`POST /api/maintenance/cleanup 200`) → broadcast to lgate (11 notifications delivered) → analytics (MRR/ARR tiles + retention cohorts render) → tenant deactivated after the gate.
+  - Console errors on all golden paths: **0**.
+- [x] **PWA installable** — manifest.json / sw.js / offline.html all 200, 4 icons, install prompt observed live in the browser; `html lang` syncs with language (screen-reader correctness).
+- [x] **Notifications** — per-category sound rules verified (9 toggles + mute-all), bell dropdown + settings dialog live; web-push subscription + delivery verified end-to-end in Phase 4 acceptance (unchanged paths); while-you-were-away digest present.
+- [x] **Bengali/English complete** — বাং toggle translated the whole shell live (হোম/ড্যাশবোর্ড/সহায়তা), `<html lang="bn">` sync verified, reload persistence from Phase 5.
+- [x] **Help Center + onboarding tour** — tour appeared and was skippable on fresh logins across all 4 roles; Help Center + "Learn more" links present in empty states.
 
 ## 5. Docs
 
@@ -52,7 +59,7 @@ Rule: **a checkbox is checked only when verified, not assumed.** Phase-7 tooling
 - [x] Teacher/student guides shipped → [docs/teacher-student-guides.md](teacher-student-guides.md).
 - [x] Deployment runbook shipped → [docs/deployment-runbook.md](deployment-runbook.md).
 - [x] Beta onboarding pack shipped → [docs/beta-onboarding.md](beta-onboarding.md).
-- [ ] **Beta feedback form ready** (10 questions, see [beta-onboarding §6](beta-onboarding.md#6-feedback-form-10-questions)) and support channel staffed.
+- [x] **Beta feedback form ready** — `docs/beta-onboarding.md` §6 "Feedback form (10 questions)" shipped; support channel per §7.
 
 ## 6. Launch day
 

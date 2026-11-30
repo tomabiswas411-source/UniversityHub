@@ -162,6 +162,12 @@
 
 ---
 
+## 10.5 Launch Gate (v1.0 go-live verification) — Day 96–100 ✅ EXECUTED (2026-11-30)
+
+**Delivered:** env-drift restored (Turso creds + AUTH_SECRET re-written, 0 guard lines); code-freeze pass (lint 0 warnings, tsc 0 errors); verification battery — contract matrix **51/51 PASS** (after fixing the P1 middleware regression below), guard matrix **14/14 PASS**, Turso integrity **CLEAN** (FK on, 0 orphans), schema parity 25/25; pre-launch snapshot `universityhub-20261129-2348-pre-launch.json` (511 rows / 25 tables); security gate — rate limits verified with REAL 429s (staff login, student login 10→429, Ask Hub 12→429, AI Draft 15→429, billing remind), password policy min-8 on all 4 paths, cookie policy verified, QR anti-fraud + start gating, **AUTH_SECRET rotation drill** (old-secret token → 401, zero leaks in git/bundles/docs), **second super admin** `super2@universityhub.com` created; **P1 fix** — Phase-7 middleware wrongly walled the PUBLIC endpoints (`/api/portal`, `/api/department`, `/api/university-departments`, `/api/auth/me`, `/api/auth/logout`), breaking the anonymous login portal → five entries removed, matrix green, portal browser-verified; **UX fix** — teacher attendance date now snaps to the class's meeting day (`bdNearestMeetingISO`) instead of always "today" (the old default made Save always 400 for non-today classes); **4-role browser golden paths** (student: login→routine→scan-error→submit→grade 17/20→transcript→notification settings; teacher: attendance save→QR gating→assignment create→grading→notice; dept admin: CSV import dry-run+commit→Smart Timetable apply→Report Center→Exams; super admin: university+dept+provisioning→**plan-cap 403**→invoice→mark-paid→**expiry extended null→2026-12-30**→retention sweep→broadcast 11 delivered→analytics→deactivate); PWA/i18n/help verified live; **discovery: origin was 2 commits behind** (Phases 6+7 unpushed) — first production re-measure therefore measured stale code (manage 72% timeouts = old DB-rebuild bug); release push + fresh production re-measure is the remaining v1.0 gate item alongside custom-domain DNS.
+
+---
+
 ## 11. KPIs & Definition of Done
 
 - Zero critical/high bugs open at each phase gate.

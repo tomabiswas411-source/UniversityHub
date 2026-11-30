@@ -3,6 +3,13 @@
 All notable changes to UniversityHub are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is SemVer-ish by milestone (Phase gates).
 
+## v0.9.1 — Launch Gate (2026-11-30)
+
+- **Fixed (P1):** Phase-7 middleware blocked the public login portal — `/api/portal`, `/api/department`, `/api/university-departments`, `/api/auth/me`, `/api/auth/logout` were wrongly in the cookie-wall prefix list; anonymous visitors could not load universities/departments. Removed from the wall; contract matrix 51/51 green again.
+- **Fixed (UX):** teacher attendance now defaults the date to the class's most recent meeting day (`bdNearestMeetingISO`) — "today" as universal default made saving for a non-today class always fail with "This class meets on …".
+- **Verified:** 4-role browser golden paths (agent-browser, live Turso), contract matrix 51/51, guard matrix 14/14, integrity CLEAN, rate limits (real 429s on all 5 surfaces), password policy, AUTH_SECRET rotation drill, plan-cap 403, invoice→mark-paid→expiry extension, retention sweep, broadcast fan-out, PWA, Bengali i18n, onboarding tour.
+- **Ops:** pre-launch Turso snapshot `universityhub-20261129-2348-pre-launch.json`; second super admin provisioned (`super2@universityhub.com` — rotate after handover).
+
 ## [Unreleased] — v1.0.0 (Phase 7 launch, planned)
 
 Planned for the v1.0 go-live (100-day plan, Phase 7 · D85–100):

@@ -49,16 +49,20 @@ const PROTECTED_PREFIXES = [
   "/api/exam",
   "/api/billing",
   "/api/ai",
-  "/api/portal",
-  "/api/department",
   "/api/notifications",
   "/api/push",
   "/api/search",
-  "/api/university-departments",
-  "/api/auth/me",
-  "/api/auth/logout",
   "/api/maintenance",
 ];
+// Phase-7 launch-gate fix: /api/portal, /api/department,
+// /api/university-departments are PUBLIC data endpoints consumed by the
+// anonymous login portal (home-view / login-view / pricing-view /
+// department-view) — they were wrongly listed here and the middleware
+// 401 wall broke the public portal. /api/auth/me must answer 200
+// { user: null } for anonymous callers (auth bootstrap contract) and
+// /api/auth/logout must stay a no-op for expired sessions. All five
+// handlers own their access control; the middleware comment above
+// already promised they stay public.
 
 /**
  * Routes that skip the cookie check because they authenticate themselves

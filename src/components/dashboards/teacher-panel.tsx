@@ -40,7 +40,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api-client";
 import { letterTone } from "@/lib/format";
-import { bdDaysAgoISO, bdTodayISO, bdWeekday, daysUntilDate } from "@/lib/date-bd";
+import { bdDaysAgoISO, bdNearestMeetingISO, bdTodayISO, bdWeekday, daysUntilDate } from "@/lib/date-bd";
 import { percentToGrade } from "@/lib/grades";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
@@ -1452,7 +1452,16 @@ export function TeacherPanel({
  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
  <div className="space-y-1.5">
  <Label htmlFor="att-class">Class</Label>
- <Select value={attScheduleId} onValueChange={setAttScheduleId}>
+ <Select value={attScheduleId} onValueChange={(v) => {
+ // Launch-gate fix: when the selected class does not meet today, snap the
+ // date to its most recent meeting day — the server rejects registers
+ // filed for a day the class does not meet (400 "meets on tuesday…"),
+ // and today-as-default made that error unavoidable without a manual
+ // date-picker detour. The date input stays fully editable.
+ setAttScheduleId(v);
+ const picked = schedules.find((x) => x.id === v);
+ if (picked) setAttDate(bdNearestMeetingISO(picked.dayOfWeek));
+ }}>
  <SelectTrigger id="att-class">
  <SelectValue placeholder="Select a class" />
  </SelectTrigger>
