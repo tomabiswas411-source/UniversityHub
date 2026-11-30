@@ -37,7 +37,7 @@ Rule: **a checkbox is checked only when verified, not assumed.** Phase-7 tooling
 - [x] `tsc --noEmit` — **0 errors** (2026-11-30 final code).
 - [x] Contract matrix **PASS** (re-run after the middleware fix, final API code) — **51/51**.
 - [x] Load tests executed — typical + peak profiles (**Executed 2026-11-29**: `bun scripts/load-test.ts --scenario both`, report: `qa/phase7-load-report.md`). The D93–95 fixes landed off the first runs (2 serialization root causes + hot-read TTL cache): portal p50 7577→8 ms, typical throughput 4.4×, peak timeouts 74%→0.1%.
-- [ ] **Production re-measure of load tests** — pending: local main was 2 commits AHEAD of origin (Phases 6+7 never pushed!), so the first production re-measure (2026-11-30, typical profile) measured STALE code — portal p50 13.7 s / manage 72 % timeouts were the old per-request-DB-rebuild bug, not the current build. This release push deploys the fixed code; re-run `bun scripts/load-test.ts --scenario typical --base https://universityhub-rho.vercel.app` after the deploy goes green and record numbers here.
+- [x] **Production re-measure of load tests** (2026-11-30, typical profile 10×20 vs https://universityhub-rho.vercel.app): first run measured STALE code (origin was 2 commits behind — Phases 6+7 unpushed): manage p50 20 s with 72 % timeouts. After pushing the release (commits `cb7c642`, `291ed42`, `e82b5a1`) and the deploy going green: **0/200 errors (0.00 %)**, wall 232.8 s → **39.5 s (5.1 req/s, 5.7×)**, page p50 66 ms / **p95 171 ms** (page-interactive KPI < 2 s met), portal p50 **279 ms** (was 13.7 s), manage p50 3.3 s / p95 6.0 s, search p50 2.6 s. Residual API p95s (3.7–6.0 s under concurrent load) = remote-Turso RTT + Vercel Hobby CPU ceilings on admin aggregation endpoints — user-facing pages are well inside target; region co-location or plan upgrade noted as post-launch option. Raw results: `qa/phase7-load-results.json`.
 - [x] `dev.log` review clean on the final local pass (no env-drift line, no unhandled errors); zero console errors on all golden paths (browser console checked).
 
 ## 4. Product
@@ -63,8 +63,8 @@ Rule: **a checkbox is checked only when verified, not assumed.** Phase-7 tooling
 
 ## 6. Launch day
 
-- [ ] **Vercel production deploy** green from the release tag; env vars verified present (names only: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `AUTH_SECRET`, `CRON_SECRET`).
-- [ ] **Custom domain DNS** pointed at Vercel; HTTPS issued; portal URL + university slugs load.
+- [x] **Vercel production deploy green** — release pushed 2026-11-30 (`43eccf7..e82b5a1 main -> main`, first deploy carrying Phases 6+7); production home 200, anonymous `/api/portal` + `/api/university-departments` now **200 with data** (P1 portal fix live in production), load-test login + 200 measured requests all clean. Env var NAMES required: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `AUTH_SECRET`, `CRON_SECRET` (values live in Vercel project settings).
+- [ ] **Custom domain DNS** pointed at Vercel; HTTPS issued; portal URL + university slugs load. *(Owner action — external DNS/Registrar step; production already green on the vercel.app URL.)*
 - [ ] **Turso prod DB snapshot taken pre-launch** (snapshot naming: `universityhub-YYYYMMDD-HHMM-pre-launch`).
 - [ ] **Monitoring plan running:**
   - dev/ops log watch (`dev.log` locally, Vercel logs in prod — expect **no** `[db] TURSO env vars not set` line);

@@ -1,59 +1,57 @@
 {
   "base": "https://universityhub-rho.vercel.app",
   "loginSeedStatus": 200,
-  "generatedAt": "2026-11-29T23:59:46.090Z",
+  "generatedAt": "2026-11-30T00:39:14.572Z",
   "scenarios": [
     {
       "scenario": "typical",
       "concurrency": 10,
       "totalRequests": 200,
-      "wallSeconds": 232.79,
-      "reqPerSec": 0.9,
-      "errors": 38,
+      "wallSeconds": 39.5,
+      "reqPerSec": 5.1,
+      "errors": 0,
       "perEndpoint": [
         {
           "name": "page",
           "count": 50,
-          "p50": 17,
-          "p95": 277,
-          "max": 283,
+          "p50": 66,
+          "p95": 171,
+          "max": 327,
           "errors": 0,
           "r429": 0
         },
         {
           "name": "portal",
           "count": 50,
-          "p50": 13686,
-          "p95": 14933,
-          "max": 15028,
+          "p50": 279,
+          "p95": 3664,
+          "max": 4162,
           "errors": 0,
           "r429": 0
         },
         {
           "name": "manage",
           "count": 50,
-          "p50": 20000,
-          "p95": 20001,
-          "max": 20001,
-          "errors": 36,
+          "p50": 3262,
+          "p95": 6042,
+          "max": 6084,
+          "errors": 0,
           "r429": 0
         },
         {
           "name": "search",
           "count": 50,
-          "p50": 15172,
-          "p95": 19936,
-          "max": 20001,
-          "errors": 2,
+          "p50": 2553,
+          "p95": 4893,
+          "max": 6397,
+          "errors": 0,
           "r429": 0
         }
       ],
       "warnings": [
-        "portal: p95 14933ms > 2000ms threshold",
-        "manage: p95 20001ms > 2000ms threshold",
-        "manage: error rate 72.0% > 1% (status 0 The operation timed out.; status 0 The operation timed out.; status 0 The operation timed out.; status 0 The operation timed out.; status 0 The operation timed out. …)",
-        "search: p95 19936ms > 2000ms threshold",
-        "search: error rate 4.0% > 1% (status 0 The operation timed out.; status 0 The operation timed out.)"
+        "portal: p95 3664ms > 2000ms threshold",
+        "manage: p95 6042ms > 2000ms threshold",
+        "search: p95 4893ms > 2000ms threshold"
       ]
     }
   ]
