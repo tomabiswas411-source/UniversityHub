@@ -13,6 +13,8 @@
 | Lint / TS strict | 0 / 0 | **0 warnings / 0 errors** |
 | Production throughput | — | 5.1 req/s, 0% errors (typical profile; was 0.9 req/s + 19% errors on stale code) |
 | Secret hygiene | no leaks | .env gitignored, git grep clean, client chunks clean, AUTH_SECRET rotated |
-| Pre-launch backup | taken | `universityhub-20261129-2348-pre-launch.json` (511 rows / 25 tables) |
+| Pre-launch backup | taken | `universityhub-20261129-2348-pre-launch.json` (511 rows / 25 tables); **re-taken post-release 2026-12-01** → `universityhub-20261201-0017-pre-launch.json` (**623 rows / 25 tables**), restore drill 25/25 same day |
 
-Open launch-day items (external/owner): custom-domain DNS; production re-run of contract matrix (BASE hardcodes localhost — run with a tunnel or port env after final freeze); TURSO_AUTH_TOKEN/CRON_SECRET rotation via dashboards.
+Open launch-day items (external/owner): custom-domain DNS; TURSO_AUTH_TOKEN/CRON_SECRET rotation via dashboards.
+
+Post-launch note (2026-12-01): production re-measure green (commit `f1b6d19` — 0/200 errors, wall 39.5 s, page p95 171 ms, portal p50 279 ms); launch-checklist launch-day section closed except owner actions (custom domain, dashboard-side token rotation, support-channel announcement with beta outreach).

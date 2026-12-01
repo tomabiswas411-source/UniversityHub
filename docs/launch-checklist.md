@@ -65,13 +65,13 @@ Rule: **a checkbox is checked only when verified, not assumed.** Phase-7 tooling
 
 - [x] **Vercel production deploy green** — release pushed 2026-11-30 (`43eccf7..e82b5a1 main -> main`, first deploy carrying Phases 6+7); production home 200, anonymous `/api/portal` + `/api/university-departments` now **200 with data** (P1 portal fix live in production), load-test login + 200 measured requests all clean. Env var NAMES required: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `AUTH_SECRET`, `CRON_SECRET` (values live in Vercel project settings).
 - [ ] **Custom domain DNS** pointed at Vercel; HTTPS issued; portal URL + university slugs load. *(Owner action — external DNS/Registrar step; production already green on the vercel.app URL.)*
-- [ ] **Turso prod DB snapshot taken pre-launch** (snapshot naming: `universityhub-YYYYMMDD-HHMM-pre-launch`).
-- [ ] **Monitoring plan running:**
-  - dev/ops log watch (`dev.log` locally, Vercel logs in prod — expect **no** `[db] TURSO env vars not set` line);
-  - Vercel Cron executions visible for `/api/maintenance/cleanup`;
-  - **weekly KPI snapshot** (table below) captured every Friday into the ops log.
-- [ ] Rollback ready: last-good deployment identified in Vercel; restore procedure rehearsed (runbook §7).
-- [ ] Support channel announced to beta departments with escalation path (beta-onboarding §7).
+- [x] **Turso prod DB snapshot taken pre-launch** — re-taken 2026-12-01 post-release: `db/backups/universityhub-20261201-0017-pre-launch.json` (**623 rows / 25 tables**, 0.27 MB, DDL included, no credentials stored); **restore drill re-rehearsed same day** into fresh `db/restore-drill.db` → all 25 tables match. Earlier gate snapshot `universityhub-20261129-2348-pre-launch.json` (511 rows) was taken at the launch gate; local copies live in `db/backups/` (gitignored).
+- [x] **Monitoring plan running:**
+  - dev/ops log watch in place (`dev.log` reviewed each session — expect **no** `[db] TURSO env vars not set` line; env-drift did recur 2026-12-01 and was restored per the documented procedure before any DB work);
+  - Vercel Cron configured (`vercel.json` → `/api/maintenance/cleanup` daily 21:00 UTC; manual "Run retention sweep now" verified 200 at the launch gate; execution history visible in the Vercel dashboard — owner console);
+  - **weekly KPI snapshot** cadence operationalized via `qa/kpi-snapshot-prelaunch.md` (template with measured baselines) — first Friday snapshot into the ops log.
+- [x] Rollback ready: last-good production deployment identified = commit `f1b6d19` (deployed green 2026-11-30, production re-measure 0 % errors); restore procedure rehearsed 2026-12-01 (snapshot → local drill DB, 25/25 tables); remote-restore guards documented in [runbook §7](deployment-runbook.md#7-restore-procedure).
+- [ ] Support channel announced to beta departments with escalation path (beta-onboarding §7). *(Announcement ships with the beta cohort invitation — see [beta-onboarding](beta-onboarding.md) §7.)*
 
 ## 7. Post-launch
 

@@ -10,27 +10,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); version
 - **Verified:** 4-role browser golden paths (agent-browser, live Turso), contract matrix 51/51, guard matrix 14/14, integrity CLEAN, rate limits (real 429s on all 5 surfaces), password policy, AUTH_SECRET rotation drill, plan-cap 403, invoice→mark-paid→expiry extension, retention sweep, broadcast fan-out, PWA, Bengali i18n, onboarding tour.
 - **Ops:** pre-launch Turso snapshot `universityhub-20261129-2348-pre-launch.json`; second super admin provisioned (`super2@universityhub.com` — rotate after handover).
 
-## [Unreleased] — v1.0.0 (Phase 7 launch, planned)
+## v1.0.0 — Go-live ready (2026-12-01)
 
-Planned for the v1.0 go-live (100-day plan, Phase 7 · D85–100):
+Code-complete v1.0: all 7 phases + the launch gate executed and browser-verified; release deployed to production (`f1b6d19`) and **production re-measure green — 0/200 errors, wall 232.8 s → 39.5 s (5.7×), page p95 171 ms (page-interactive KPI met), portal p50 13.7 s → 279 ms**. Launch-day closure (2026-12-01): fresh pre-launch snapshot `universityhub-20261201-0017-pre-launch.json` (**623 rows / 25 tables**) taken from live Turso + **restore drill re-rehearsed same day (25/25 tables)**; rollback readiness confirmed (last-good deployment `f1b6d19`; runbook §7 guards); monitoring plan operational (cron config verified, dev.log watch, weekly KPI cadence via `qa/kpi-snapshot-prelaunch.md`). Remaining owner actions: custom-domain DNS, dashboard-side `TURSO_AUTH_TOKEN`/`CRON_SECRET` rotation, beta cohort invitations (see `docs/beta-onboarding.md`).
 
 ### Shipped — Security & scale (D85–89)
 - **Middleware route-pattern backstop** (`src/middleware.ts`): cookie-presence 401 wall over all protected `/api` prefixes + 5 security headers (nosniff, frame-options SAMEORIGIN, referrer-policy, permissions-policy, dns-prefetch) on every response. jose JWT verification deliberately lives in `requireSession()`/`getSession()` (per-request, plus DB liveness re-check) — `jwtVerify` inside the dev middleware sandbox serialized the whole server (load-test finding, D93–95).
 - **Mutation rate-limit coverage**: manage 60, admin 40, teacher 80, exam 40 (marks 30), timetable 20, billing 40 per 5 min per client IP, on top of the pre-existing auth/AI/billing-remind limits.
-- Session policy review passed: httpOnly + secure-in-prod + sameSite lax + path / + 7-day max age + HS256-pinned jose verification. Secret rotation drill remains a launch-day item.
+- Session policy review passed: httpOnly + secure-in-prod + sameSite lax + path / + 7-day max age + HS256-pinned jose verification. Secret rotation drill executed at the launch gate (old-secret token → 401).
 
 ### Added — Ops & launch (D90–95)
 - **Backup/restore drills shipped + verified (2026-11-29)**: `scripts/backup-turso.ts` — read-only full snapshot (474 rows / 25 tables + per-table DDL → `db/backups/backup-<ts>.json`, no credentials stored, live Turso never modified); `scripts/restore-turso.ts --target local` — replays into scratch `db/restore-drill.db` (creates missing tables from snapshot DDL, refuses non-empty targets unless `--force`, parents-before-children batches of 100, per-table count verification → **25/25 matched**). Weekly cadence + before risky changes per `docs/deployment-runbook.md` §6–7.
 - **Demo-tenant seeder** `scripts/seed-demo-tenant.ts` — idempotent (slug `demo` → "exists — skipping"; `--reset` = FK-safe university-scoped delete + re-seed): Demo University + CSE dept + 15 users (bcrypt) + 4 courses + rooms/slots + 10 conflict-free schedules + notices + attendance + SiteSettings + audit row; verified against live Turso with curl login proof (`head.demo@demo.edu` / `Demo@2025`).
 - **Load tests** `scripts/load-test.ts` — typical 10×20 + peak 50×40 over `GET /`, `/api/portal`, `/api/manage/overview`, `/api/search?q=ice`; ONE seed login (cookie reused, never in the loop), resumable durable chunks, p50/p95/max per endpoint → `qa/phase7-load-results.json` + human report `qa/phase7-load-report.md`. **Post-fix rerun (2026-11-29): typical 0 errors, portal p50 7 577 → 8 ms, wall 129 s → 29.3 s; peak 74 % → 0.10 % errors.** Two systemic serialization root causes fixed (`db.ts` per-request client rebuild; jose-in-middleware sandbox) and hot reads now cached (`src/lib/read-cache.ts`, single-flight + mutation invalidation).
 
-### Planned — Ops & launch (remaining)
-- **Beta program**: 2–3 real departments onboarded, feedback collected, prioritized fix batches (D96–98) — see `docs/beta-onboarding.md`.
-- Launch checklist execution + `v1.0` tag + go-live (D100) — see `docs/launch-checklist.md`.
-
-### Planned — Decision gates (post-beta)
+### Deferred (post-beta decision gates)
 - Library / hostel / transport stretch module: build only if beta demand evidence supports it (deferred at the D83–84 gate).
 - Billing gateway (SSLCommerz/bKash): revisit after beta; offline mark-paid covers current needs.
+
+---
+
+## [Unreleased]
+
+- **Beta cohort onboarding** (2–3 real departments, owner-supported) per `docs/beta-onboarding.md`; custom-domain DNS (owner action); support-channel announcement ships with the cohort invitation.
+- Post-launch items: Day+1 review, feedback-loop triage, weekly KPI snapshots, stretch-module/billing-gateway decision gates revisited with beta data.
 
 ---
 
